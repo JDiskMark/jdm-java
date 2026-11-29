@@ -11,7 +11,7 @@ import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.model.EM;
-import jdiskmark.Exporter;
+import org.metricus.jdm.util.Exporter;
 import org.metricus.jdm.model.Sample;
 import static jdiskmark.App.msg;
 

@@ -22,7 +22,7 @@ import javax.swing.JPasswordField;
 import javax.swing.text.DefaultCaret;
 import jdiskmark.App;
 import org.metricus.jdm.core.BenchmarkRunner;
-import jdiskmark.Exporter.ExportFormat;
+import org.metricus.jdm.util.Exporter.ExportFormat;
 import org.metricus.jdm.ui.GraphPaletteMenu;
 import org.metricus.jdm.ui.GraphThemeMenu;
 import org.metricus.jdm.ui.Tabs;

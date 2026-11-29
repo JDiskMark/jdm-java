@@ -21,7 +21,7 @@ import java.util.logging.Logger;
 import javax.swing.SwingWorker;
 import jdiskmark.App;
 import org.metricus.jdm.core.BenchmarkRunner;
-import jdiskmark.DriveChecker;
+import org.metricus.jdm.core.DriveChecker;
 import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.util.LockedTestData;
 

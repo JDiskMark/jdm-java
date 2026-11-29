@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.core.DriveChecker;
 import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.core.GcDetector;
@@ -38,7 +39,7 @@ import picocli.CommandLine;
 
 import jdiskmark.App.IoEngine;
 import jdiskmark.App.SectorAlignment;
-import static jdiskmark.DriveChecker.validateTargetDirectory;
+import static org.metricus.jdm.core.DriveChecker.validateTargetDirectory;
 
 import org.metricus.jdm.cli.BenchmarkCallable;
 import org.metricus.jdm.cli.Cli;

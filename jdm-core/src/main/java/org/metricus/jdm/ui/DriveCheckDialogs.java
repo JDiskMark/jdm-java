@@ -3,10 +3,10 @@ package org.metricus.jdm.ui;
 import java.io.File;
 import javax.swing.JOptionPane;
 import jdiskmark.App;
-import jdiskmark.DriveChecker;
+import org.metricus.jdm.core.DriveChecker;
 import org.metricus.jdm.util.LockedTestData;
 
-import static jdiskmark.DriveChecker.formatBytes;
+import static org.metricus.jdm.core.DriveChecker.formatBytes;
 
 /**
  * Dialogs for failed {@link DriveChecker} checks. Must be called on the EDT.

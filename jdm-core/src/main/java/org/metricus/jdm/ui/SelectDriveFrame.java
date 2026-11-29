@@ -2,9 +2,8 @@ package org.metricus.jdm.ui;
 
 import java.io.File;
 import jdiskmark.App;
-import jdiskmark.DriveChecker;
-
-import static jdiskmark.DriveChecker.validateTargetDirectory;
+import org.metricus.jdm.core.DriveChecker;
+import static org.metricus.jdm.core.DriveChecker.validateTargetDirectory;
 
 /**
  *

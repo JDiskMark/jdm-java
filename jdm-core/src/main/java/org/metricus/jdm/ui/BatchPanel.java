@@ -51,7 +51,7 @@ import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.model.DiskUsageInfo;
-import jdiskmark.DriveChecker;
+import org.metricus.jdm.core.DriveChecker;
 
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.util.DriveDetailsCache;

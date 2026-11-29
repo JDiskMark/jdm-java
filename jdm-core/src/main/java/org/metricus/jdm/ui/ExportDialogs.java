@@ -7,8 +7,8 @@ import java.util.logging.Logger;
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import jdiskmark.Exporter;
-import jdiskmark.Exporter.ExportFormat;
+import org.metricus.jdm.util.Exporter;
+import org.metricus.jdm.util.Exporter.ExportFormat;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.os.UtilOs;
 

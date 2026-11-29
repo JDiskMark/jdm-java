@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.util;
 
 import org.metricus.jdm.model.Benchmark;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Map;
+import jdiskmark.App;
 
 /**
  * Writes benchmarks to JSON, YAML and CSV. Has no UI; the GUI export flow is
