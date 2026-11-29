@@ -87,11 +87,17 @@ Already in `org.metricus.jdm.os`: UtilOs, UtilsLinux, UtilsMac, UtilsWin.
 
 Already in `org.metricus.jdm.ui`: AdvancedOptionsFrame, AppIcon, BatchPanel,
 BatchReportsPanel, BenchmarkControlPanel, ButtonStyles,
-CenterTableCellRenderer, DrivePanel, GraphPaletteMenu, GraphThemeMenu,
-OperationTableSelectionListener, Palette, PaletteDefinition,
-PortalEnableDialog, RightTableCellRenderer, SharingPanel, SmartPanel,
-SmartReportsPanel, Tabs, Theme, ThemeDefinition, plus `ui.palette` and
-`ui.theme` implementations.
+CenterTableCellRenderer, DriveCheckDialogs, DrivePanel, ExportDialogs,
+GraphPaletteMenu, GraphThemeMenu, OperationTableSelectionListener, Palette,
+PaletteDefinition, PortalEnableDialog, RightTableCellRenderer, SharingPanel,
+SmartPanel, SmartReportsPanel, Tabs, Theme, ThemeDefinition, plus `ui.palette`
+and `ui.theme` implementations.
+
+Dialogs stay out of `core` and `util`. Non-UI classes return a result and the
+caller in `ui` shows the dialog through a static `*Dialogs` helper:
+`DriveChecker` returns `DriveChecker.Result`, shown by `DriveCheckDialogs`;
+`Exporter` only writes files, and `ExportDialogs` owns the save file chooser
+and prompts. OS process calls such as `UtilOs.revealInFileManager` go in `os`.
 
 Already in `org.metricus.jdm.util`: Util, DriveDetailsCache (per-drive OS
 lookup cache for the drive UI, validated by volume fingerprint; see #267),

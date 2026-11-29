@@ -22,7 +22,6 @@ import javax.swing.JPasswordField;
 import javax.swing.text.DefaultCaret;
 import jdiskmark.App;
 import org.metricus.jdm.core.BenchmarkRunner;
-import jdiskmark.Exporter;
 import jdiskmark.Exporter.ExportFormat;
 import org.metricus.jdm.ui.GraphPaletteMenu;
 import org.metricus.jdm.ui.GraphThemeMenu;
@@ -1078,7 +1077,7 @@ public final class MainFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_darculaThemeRbMenuItemActionPerformed
 
     private void exportJsonMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exportJsonMenuItemActionPerformed
-        Exporter.exportBenchmarkAction(App.benchmark, ExportFormat.JSON);
+        ExportDialogs.exportBenchmark(App.benchmark, ExportFormat.JSON);
     }//GEN-LAST:event_exportJsonMenuItemActionPerformed
 
     private void showSingleOpMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_showSingleOpMenuItemActionPerformed
@@ -1088,11 +1087,11 @@ public final class MainFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_showSingleOpMenuItemActionPerformed
 
     private void exportYmlMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exportYmlMenuItemActionPerformed
-        Exporter.exportBenchmarkAction(App.benchmark, ExportFormat.YAML);
+        ExportDialogs.exportBenchmark(App.benchmark, ExportFormat.YAML);
     }//GEN-LAST:event_exportYmlMenuItemActionPerformed
 
     private void exportCsvMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_exportCsvMenuItemActionPerformed
-        Exporter.exportBenchmarkAction(App.benchmark, ExportFormat.CSV);
+        ExportDialogs.exportBenchmark(App.benchmark, ExportFormat.CSV);
     }//GEN-LAST:event_exportCsvMenuItemActionPerformed
 
     private void advancedOptionsMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_advancedOptionsMenuItemActionPerformed

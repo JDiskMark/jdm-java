@@ -1,21 +1,11 @@
 package org.metricus.jdm.ui;
 
-import org.metricus.jdm.ui.SelectDriveFrame;
-import org.metricus.jdm.ui.BenchmarkPanel;
-import org.metricus.jdm.ui.MainFrame;
 import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.SmartSnapshot;
 import org.metricus.jdm.model.BenchmarkConfig;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.Benchmark;
-import org.metricus.jdm.ui.BatchReportsPanel;
-import org.metricus.jdm.ui.BatchPanel;
-import org.metricus.jdm.ui.BenchmarkControlPanel;
-import org.metricus.jdm.ui.SmartReportsPanel;
-import org.metricus.jdm.ui.AdvancedOptionsFrame;
-import org.metricus.jdm.ui.SmartPanel;
-import org.metricus.jdm.ui.DrivePanel;
 import com.formdev.flatlaf.FlatLaf;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -76,13 +66,6 @@ import org.metricus.jdm.os.UtilOs;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsMac;
 import org.metricus.jdm.os.UtilsWin;
-import org.metricus.jdm.ui.Tabs;
-import org.metricus.jdm.util.LockedTestData;
-import org.metricus.jdm.ui.AppIcon;
-import org.metricus.jdm.ui.ButtonStyles;
-import org.metricus.jdm.ui.Palette;
-import org.metricus.jdm.ui.Theme;
-import org.metricus.jdm.ui.ThemeDefinition;
 
 /**
  * Store GUI references for easy access
@@ -1748,34 +1731,6 @@ public final class Gui {
             case 1 -> BenchmarkRunner.DirectLockChoice.BUFFERED;
             default -> BenchmarkRunner.DirectLockChoice.CANCEL;
         };
-    }
-
-    /**
-     * Offers to restart JDiskMark when a drive is out of space only because of
-     * Direct I/O test data Java keeps locked until exit (#268). Must be called
-     * on the EDT while no benchmark is running.
-     */
-    public static void offerRestartForLockedData(File location, String required, String available) {
-        String message = """
-                There isn't enough free space on %s for this benchmark.
-                    Required : %s
-                    Available: %s
-                    Locked   : %s of earlier Direct I/O test data
-
-                Because of a bug in Java (JDK), Direct I/O test files on FAT32 and
-                exFAT drives stay locked until JDiskMark closes, so their space
-                can't be freed while it is running.
-                Details: https://github.com/JDiskMark/jdm-java/issues/260
-
-                Restart JDiskMark to remove the locked test data and free the space.
-                Your settings and saved results are kept.
-                """.formatted(location, required, available, LockedTestData.describe(location));
-        Object[] options = { "Restart JDiskMark", "Cancel" };
-        int result = JOptionPane.showOptionDialog(mainFrame, message, "Locked Test Data Is Using Space",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[0]);
-        if (result == 0) {
-            App.restart();
-        }
     }
 
     /**

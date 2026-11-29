@@ -1,6 +1,5 @@
 package jdiskmark;
 
-import org.metricus.jdm.ui.Gui;
 import org.metricus.jdm.model.Benchmark;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,12 +15,11 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
+/**
+ * Writes benchmarks to JSON, YAML and CSV. Has no UI; the GUI export flow is
+ * in {@code ui.ExportDialogs}.
+ */
 public class Exporter {
     
     public enum ExportFormat {
@@ -40,7 +38,7 @@ public class Exporter {
     private static final TypeReference<Map<String, Object>> MAP_TYPE = 
             new TypeReference<Map<String, Object>>() {};
 
-    private static final Logger logger = Logger.getLogger(Exporter.class.getName());
+    private static final int MAX_MODEL_LENGTH = 20;
     
     /**
      * Serializes a Benchmark object to a JSON file.
@@ -169,112 +167,49 @@ public class Exporter {
     }
     
     /**
-     * Used to help the user open the dir of the file that was saved 
-     * and select the specified file
-     * @param fileSaved the file to select
+     * Default export folder, {@code ~/Documents/JDiskMark}, created if missing.
+     * @return the export folder
      */
-    public static void openFolderDialog(File fileSaved) {
-        String path = fileSaved.getAbsolutePath();
-        Object[] options = {"Open Folder", "Done"};
-        int selection = JOptionPane.showOptionDialog(
-            Gui.mainFrame,
-            "Benchmark exported successfully to:\n" + fileSaved.getName(),
-            "Export Complete",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.INFORMATION_MESSAGE,
-            null,
-            options,
-            options[1]
-        );
-
-        // open native os explorer (Windows, macOS, or Linux) if indicated
-        if (selection == JOptionPane.YES_OPTION) {
-            try {
-                if (App.isWindows()) {
-                    // Windows: explorer.exe /select,"path"
-                    new ProcessBuilder("explorer.exe", "/select,", path).start();
-                } else if (App.isMacOs()) {
-                    // macOS: open -R "path"
-                    new ProcessBuilder("open", "-R", path).start();
-                } else if (App.isLinux()) {
-                    // Linux: dbus is the most reliable way to talk to file managers
-                    new ProcessBuilder("dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.FileManager1",
-                                       "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
-                                       "array:string:file://" + path, "string:").start();
-                } else {
-                    // Fallback to just opening the parent folder if OS is unknown
-                    java.awt.Desktop.getDesktop().open(fileSaved.getParentFile());
-                }
-            } catch (IOException ex) {
-                logger.log(Level.SEVERE, "Could not open folder", ex);
-            }
-        }
-    }
-    
-    // used by gui to perform an export of a specified format
-    public static void exportBenchmarkAction(Benchmark benchmark, ExportFormat format) {
-        
-        if (benchmark == null) {
-            JOptionPane.showMessageDialog(Gui.mainFrame, 
-                    "No benchmark data available to export.", 
-                    "Export Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        
-        // 1. Prepare the default directory (~/Documents/JDiskMark)
+    public static File defaultExportDir() {
         String userHome = System.getProperty("user.home");
         File exportDir = new File(userHome + File.separator + "Documents" + File.separator + "JDiskMark");
         if (!exportDir.exists()) {
             exportDir.mkdirs();
         }
+        return exportDir;
+    }
 
-        // 2. Generate default filename w timestamped sanitized model number
+    /**
+     * Default export file name, {@code jdm_<model>_<yyyy-MM-dd_HHmm>.<ext>}, with
+     * the drive model sanitized and truncated to 20 characters.
+     * @param benchmark the benchmark being exported
+     * @param format the export format
+     * @return the file name, without a directory
+     */
+    public static String defaultFileName(Benchmark benchmark, ExportFormat format) {
         String rawModel = benchmark.getDriveInfo().getDriveModel();
         if (rawModel == null || rawModel.isBlank()) rawModel = "unknown";
         String sanitizedModel = rawModel.trim()
                                 .replaceAll("\\s+", ".")
                                 .replaceAll("[^a-zA-Z0-9.]", "");
-        int maxModelLength = 20;
-        String ext = format.getExtension();
-        String truncatedModel = sanitizedModel.substring(0, Math.min(sanitizedModel.length(), maxModelLength));
+        String truncatedModel = sanitizedModel.substring(0, Math.min(sanitizedModel.length(), MAX_MODEL_LENGTH));
         truncatedModel = truncatedModel.replaceAll("^\\.+|\\.+$", "");
         String timeStamp = new SimpleDateFormat("yyyy-MM-dd_HHmm").format(new Date());
-        String defaultFileName = "jdm_" + truncatedModel + "_" + timeStamp + "." + ext;
+        return "jdm_" + truncatedModel + "_" + timeStamp + "." + format.getExtension();
+    }
 
-        // 3. Initialize the JFileChooser
-        JFileChooser fileChooser = new JFileChooser(exportDir);
-        fileChooser.setDialogTitle("Export Benchmark");
-        fileChooser.setSelectedFile(new File(defaultFileName));
-
-        // 4. Set the File Filter
-        FileNameExtensionFilter filter = 
-                new FileNameExtensionFilter(format.name() + " Benchmark Files (*." + ext + ")", ext);
-        fileChooser.setFileFilter(filter);
-        fileChooser.setAcceptAllFileFilterUsed(false); // Force format
-
-        // 5. Show Dialog
-        int userSelection = fileChooser.showSaveDialog(Gui.mainFrame);
-        
-        // 6. process export if selected
-        if (userSelection == JFileChooser.APPROVE_OPTION) {
-            File fileToSave = fileChooser.getSelectedFile();
-            String path = fileToSave.getAbsolutePath();
-
-            // Ensure the extension is present
-            if (!path.toLowerCase().endsWith("." + ext)) {
-                fileToSave = new File(path + "." + ext);
-            }
-
-            try {
-                writeBenchmark(benchmark, fileToSave, format);
-                // if successful offer to open export folder
-                openFolderDialog(fileToSave);
-            } catch (IOException e) {
-                logger.log(Level.SEVERE, "error while writing export file", e);
-                JOptionPane.showMessageDialog(Gui.mainFrame, 
-                        "error while writing " + fileToSave.getAbsolutePath() + ". " + e.getMessage(), 
-                        "Export IO Error", JOptionPane.ERROR_MESSAGE);
-            }
+    /**
+     * Appends the format's extension when {@code file} doesn't already end with it.
+     * @param file the chosen file
+     * @param format the export format
+     * @return {@code file}, or a file with the extension appended
+     */
+    public static File withExtension(File file, ExportFormat format) {
+        String path = file.getAbsolutePath();
+        String ext = format.getExtension();
+        if (!path.toLowerCase().endsWith("." + ext)) {
+            return new File(path + "." + ext);
         }
+        return file;
     }
 }

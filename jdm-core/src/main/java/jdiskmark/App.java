@@ -5,6 +5,7 @@ import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.core.GcDetector;
 import org.metricus.jdm.model.DiskUsageInfo;
 import org.metricus.jdm.model.RenderFrequencyMode;
+import org.metricus.jdm.ui.DriveCheckDialogs;
 import org.metricus.jdm.ui.Gui;
 import org.metricus.jdm.ui.BenchmarkWorker;
 import org.metricus.jdm.ui.SelectDriveFrame;
@@ -1109,7 +1110,7 @@ public class App {
         App.benchmark = null;
         App.operation = null;
 
-        if (!validateTargetDirectory(locationDir, false)) {
+        if (!validateTargetDirectory(locationDir).ok()) {
             return;
         }
 
@@ -1135,10 +1136,14 @@ public class App {
         }
 
         // 3. check enough disk space for the configured benchmark
-        if (!DriveChecker.checkDiskSpace(locationDir, true)) {
-            return;
+        DriveChecker.Result check = DriveChecker.checkDiskSpace(locationDir);
+        if (check.ok()) {
+            check = DriveChecker.checkMaxFileSize(locationDir);
         }
-        if (!DriveChecker.checkMaxFileSize(locationDir, true)) {
+        if (!check.ok()) {
+            if (mode == Mode.GUI && Gui.mainFrame != null) {
+                DriveCheckDialogs.show(check);
+            }
             return;
         }
 

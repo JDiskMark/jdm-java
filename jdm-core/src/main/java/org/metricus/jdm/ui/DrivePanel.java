@@ -468,7 +468,7 @@ public class DrivePanel extends JPanel {
             protected File doInBackground() {
                 File resolved = resolveLocationForRoot(entry.root);
                 valid = resolved != null
-                        && DriveChecker.validateTargetDirectory(resolved, false);
+                        && DriveChecker.validateTargetDirectory(resolved).ok();
                 return resolved;
             }
 
@@ -484,7 +484,13 @@ public class DrivePanel extends JPanel {
                 }
                 if (resolved == null) return;
                 // re-validate on the EDT so the failure dialog is shown
-                if (!valid && !DriveChecker.validateTargetDirectory(resolved, true)) return;
+                if (!valid) {
+                    DriveChecker.Result check = DriveChecker.validateTargetDirectory(resolved);
+                    if (!check.ok()) {
+                        DriveCheckDialogs.show(check);
+                        return;
+                    }
+                }
 
                 App.setLocationDir(resolved);
                 App.saveConfig();

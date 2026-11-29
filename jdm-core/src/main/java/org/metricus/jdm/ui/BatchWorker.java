@@ -178,14 +178,14 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
                         err);
             }
 
-            if (!DriveChecker.validateTargetDirectory(App.locationDir, false)) {
+            if (!DriveChecker.validateTargetDirectory(App.locationDir).ok()) {
                 return new BatchResult.RunResult(drive, driveModel, profile, null,
                         isRetry ? BatchResult.DriveStatus.RETRIED_THEN_SKIPPED
                                 : BatchResult.DriveStatus.SKIPPED,
                         "Target directory validation failed");
             }
 
-            if (!DriveChecker.checkDiskSpace(App.locationDir, false)) {
+            if (!DriveChecker.checkDiskSpace(App.locationDir).ok()) {
                 String held = LockedTestData.describe(App.locationDir);
                 return new BatchResult.RunResult(drive, driveModel, profile, null,
                         isRetry ? BatchResult.DriveStatus.RETRIED_THEN_SKIPPED
@@ -195,7 +195,7 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
                                         + ") is freed when JDiskMark restarts");
             }
 
-            if (!DriveChecker.checkMaxFileSize(App.locationDir, false)) {
+            if (!DriveChecker.checkMaxFileSize(App.locationDir).ok()) {
                 return new BatchResult.RunResult(drive, driveModel, profile, null,
                         isRetry ? BatchResult.DriveStatus.RETRIED_THEN_SKIPPED
                                 : BatchResult.DriveStatus.SKIPPED,

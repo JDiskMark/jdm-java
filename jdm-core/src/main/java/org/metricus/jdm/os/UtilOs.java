@@ -293,5 +293,30 @@ public class UtilOs {
         if (os == null) return osLabel;
         return isLinux(os) ? os + " \u00B7 " + osLabel : osLabel;
     }
+
+    /**
+     * Opens the native file manager with {@code file} selected: Explorer on
+     * Windows, Finder on macOS, and the FileManager1 D-Bus service on Linux.
+     * Other platforms open the parent folder.
+     *
+     * @param file the file to reveal
+     * @throws IOException if the file manager can't be launched
+     */
+    public static void revealInFileManager(File file) throws IOException {
+        String path = file.getAbsolutePath();
+        String osName = App.osName();
+        if (isWindows(osName)) {
+            new ProcessBuilder("explorer.exe", "/select,", path).start();
+        } else if (isMacOs(osName)) {
+            new ProcessBuilder("open", "-R", path).start();
+        } else if (isLinux(osName)) {
+            // dbus is the most reliable way to talk to file managers
+            new ProcessBuilder("dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.FileManager1",
+                               "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems",
+                               "array:string:file://" + path, "string:").start();
+        } else {
+            java.awt.Desktop.getDesktop().open(file.getParentFile());
+        }
+    }
 }
 

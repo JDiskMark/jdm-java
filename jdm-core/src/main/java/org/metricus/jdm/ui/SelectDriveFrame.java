@@ -2,6 +2,7 @@ package org.metricus.jdm.ui;
 
 import java.io.File;
 import jdiskmark.App;
+import jdiskmark.DriveChecker;
 
 import static jdiskmark.DriveChecker.validateTargetDirectory;
 
@@ -58,7 +59,11 @@ public class SelectDriveFrame extends javax.swing.JFrame {
         switch (evt.getActionCommand()) {
             case "ApproveSelection" -> {
 
-                if (!validateTargetDirectory(driveFileChooser.getSelectedFile(), true)) { return; }
+                DriveChecker.Result check = validateTargetDirectory(driveFileChooser.getSelectedFile());
+                if (!check.ok()) {
+                    DriveCheckDialogs.show(check);
+                    return;
+                }
 
                 App.setLocationDir(driveFileChooser.getSelectedFile());
                 App.saveConfig();

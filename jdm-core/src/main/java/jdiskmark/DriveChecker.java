@@ -1,8 +1,6 @@
 package jdiskmark;
 
 import org.metricus.jdm.core.BenchmarkRunner;
-import org.metricus.jdm.ui.Gui;
-import javax.swing.JOptionPane;
 import java.io.File;
 import java.util.Locale;
 import java.util.logging.Level;
@@ -10,7 +8,10 @@ import java.util.logging.Logger;
 
 import org.metricus.jdm.util.LockedTestData;
 
-
+/**
+ * Pre-benchmark checks on a target location. Checks report problems through a
+ * {@link Result} and never show UI; see {@code ui.DriveCheckDialogs}.
+ */
 public class DriveChecker {
 
     private static final Logger LOG = Logger.getLogger(DriveChecker.class.getName());
@@ -18,26 +19,41 @@ public class DriveChecker {
     private static final double SPACE_MARGIN = 1.10;
     private static final long MIN_MARGIN_BYTES = 10L * 1024 * 1024; // 10 MB
 
+    /** Why a check failed. */
+    public enum Problem {
+        NO_LOCATION, CANNOT_CREATE_DATA_DIR, NO_ACCESS,
+        INSUFFICIENT_SPACE, SPACE_HELD_BY_LOCKED_DATA, FILE_TOO_LARGE
+    }
+
+    /**
+     * Outcome of a check. {@code problem} is {@code null} when the check passed.
+     * {@code requiredBytes} and {@code availableBytes} are set for the disk
+     * space and file size problems, otherwise 0.
+     */
+    public record Result(Problem problem, String message, File location,
+            long requiredBytes, long availableBytes) {
+
+        static final Result OK = new Result(null, null, null, 0, 0);
+
+        static Result fail(Problem problem, String message, File location) {
+            return new Result(problem, message, location, 0, 0);
+        }
+
+        public boolean ok() { return problem == null; }
+    }
+
     /**
      * Validates a target directory for benchmarking by checking if "jdm-data" 
      * folder is missing and checking read/write permissions.
      * @param targetLocation location to validate
-     * @param showPopup use dialog popup
-     * @return true if valid
+     * @return the check result
      */
-    public static boolean validateTargetDirectory(File targetLocation, boolean showPopup) {
+    public static Result validateTargetDirectory(File targetLocation) {
 
         if (targetLocation == null) {
             String msg = "Target location is null";
             LOG.log(Level.SEVERE, msg);
-
-            if (showPopup) {
-                JOptionPane.showMessageDialog(
-                        Gui.mainFrame, msg,
-                        "Target location access error",
-                        JOptionPane.ERROR_MESSAGE);
-            }
-            return false;
+            return Result.fail(Problem.NO_LOCATION, msg, null);
         }
 
         File dataDir = new File(targetLocation, App.DATADIRNAME);
@@ -46,11 +62,7 @@ public class DriveChecker {
             String msg = "Cannot create data directory at: " + dataDir +
                     "\nCheck permissions and try again.";
             LOG.log(Level.SEVERE, msg);
-            if (showPopup) {
-                JOptionPane.showMessageDialog(Gui.mainFrame, msg,
-                        "Target location access error", JOptionPane.ERROR_MESSAGE);
-            }
-            return false;
+            return Result.fail(Problem.CANNOT_CREATE_DATA_DIR, msg, targetLocation);
         }
 
         if (!dataDir.canRead() || !dataDir.canWrite()) {
@@ -62,13 +74,9 @@ public class DriveChecker {
                     """.formatted(dataDir.canRead(), dataDir.canWrite());
 
             LOG.log(Level.SEVERE, msg);
-            if (showPopup) {
-                JOptionPane.showMessageDialog(Gui.mainFrame, msg,
-                        "Target location access error", JOptionPane.ERROR_MESSAGE);
-            }
-            return false;
+            return Result.fail(Problem.NO_ACCESS, msg, targetLocation);
         }
-        return true;
+        return Result.OK;
     }
 
     /**
@@ -77,10 +85,9 @@ public class DriveChecker {
      * account for filesystem metadata, journaling, and rounding.
      *
      * @param locationDir the benchmark target directory
-     * @param showPopup use dialog popup (GUI only; batch passes false)
-     * @return {@code true} if there is enough space, {@code false} otherwise
+     * @return the check result; {@code requiredBytes} includes the margin
      */
-    public static boolean checkDiskSpace(File locationDir, boolean showPopup) {
+    public static Result checkDiskSpace(File locationDir) {
         // single-file holds one region per sample, so both modes need the full size
         long requiredBytes = (long) App.blockSizeKb * App.numOfBlocks * App.numOfSamples * App.KILOBYTE;
 
@@ -91,7 +98,7 @@ public class DriveChecker {
         long usableSpace = locationDir.getUsableSpace();
 
         if (usableSpace >= requiredWithMargin) {
-            return true;
+            return Result.OK;
         }
 
         // Space held by Direct I/O test data Java keeps locked until exit (#268)
@@ -108,11 +115,8 @@ public class DriveChecker {
                     LockedTestData.describe(locationDir));
             LOG.log(Level.WARNING, msg);
             App.err(msg);
-            if (showPopup && App.mode == App.Mode.GUI && Gui.mainFrame != null) {
-                Gui.offerRestartForLockedData(locationDir, formatBytes(requiredWithMargin),
-                        formatBytes(usableSpace));
-            }
-            return false;
+            return new Result(Problem.SPACE_HELD_BY_LOCKED_DATA, msg, locationDir,
+                    requiredWithMargin, usableSpace);
         }
 
         String msg = String.format(
@@ -125,12 +129,8 @@ public class DriveChecker {
 
         LOG.log(Level.WARNING, msg);
         App.err(msg);
-
-        if (showPopup && App.mode == App.Mode.GUI && Gui.mainFrame != null) {
-            JOptionPane.showMessageDialog(Gui.mainFrame, msg,
-                    "Insufficient disk space", JOptionPane.WARNING_MESSAGE);
-        }
-        return false;
+        return new Result(Problem.INSUFFICIENT_SPACE, msg, locationDir,
+                requiredWithMargin, usableSpace);
     }
 
     /** FAT12/16/32 limit a file to 4 GiB - 1 bytes. */
@@ -155,15 +155,15 @@ public class DriveChecker {
      * single sample can't be split (#253).
      *
      * @param locationDir the benchmark target directory
-     * @param showPopup use dialog popup (GUI only; batch passes false)
-     * @return {@code true} if every test file fits, {@code false} otherwise
+     * @return the check result; {@code requiredBytes} is the sample size and
+     *         {@code availableBytes} the file system's maximum file size
      */
-    public static boolean checkMaxFileSize(File locationDir, boolean showPopup) {
+    public static Result checkMaxFileSize(File locationDir) {
         long sampleBytes = (long) App.blockSizeKb * App.numOfBlocks * App.KILOBYTE;
         String fsType = BenchmarkRunner.fileSystemType(locationDir.toPath());
         long maxBytes = maxFileBytes(fsType);
         if (sampleBytes <= maxBytes) {
-            return true;
+            return Result.OK;
         }
 
         String msg = String.format(
@@ -176,12 +176,7 @@ public class DriveChecker {
 
         LOG.log(Level.WARNING, msg);
         App.err(msg);
-
-        if (showPopup && App.mode == App.Mode.GUI && Gui.mainFrame != null) {
-            JOptionPane.showMessageDialog(Gui.mainFrame, msg,
-                    "File size limit", JOptionPane.WARNING_MESSAGE);
-        }
-        return false;
+        return new Result(Problem.FILE_TOO_LARGE, msg, locationDir, sampleBytes, maxBytes);
     }
 
     /**
@@ -208,7 +203,7 @@ public class DriveChecker {
         return null;
     }
 
-    private static String formatBytes(long bytes) {
+    public static String formatBytes(long bytes) {
         if (bytes >= App.GIGABYTE) {
             return String.format("%.1f GB", bytes / (double) App.GIGABYTE);
         } else if (bytes >= App.MEGABYTE) {
