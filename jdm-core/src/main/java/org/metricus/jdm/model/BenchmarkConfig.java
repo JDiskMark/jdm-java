@@ -6,7 +6,6 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jdiskmark.App.IoEngine;
 import jdiskmark.App.SectorAlignment;
-import jdiskmark.BenchmarkProfile;
 
 @Embeddable
 public class BenchmarkConfig {

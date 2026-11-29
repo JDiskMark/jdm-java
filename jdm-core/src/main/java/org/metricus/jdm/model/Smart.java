@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import jdiskmark.App;
+import jdiskmark.SmartEscalation;
 
 /**
  * Parses the JSON output of {@code smartctl --json -a /dev/&lt;device&gt;}.

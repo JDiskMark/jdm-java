@@ -30,7 +30,6 @@ import jdiskmark.App;
 import jdiskmark.GcRetriedSamplesConverter;
 import jdiskmark.LocalDateTimeAttributeConverter;
 import jdiskmark.RoundingSerializer;
-import jdiskmark.Sample;
 import jdiskmark.SampleAttributeConverter;
 
 import org.metricus.jdm.model.Benchmark.BlockSequence;

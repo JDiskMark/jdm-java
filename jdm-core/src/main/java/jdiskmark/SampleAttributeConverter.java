@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.Sample;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.AttributeConverter;

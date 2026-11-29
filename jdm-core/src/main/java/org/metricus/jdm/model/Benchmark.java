@@ -39,7 +39,6 @@ import java.util.UUID;
 import jdiskmark.App;
 import jdiskmark.LocalDateTimeAttributeConverter;
 import jdiskmark.RenderFrequencyMode;
-import jdiskmark.Smart;
 
 import org.metricus.jdm.util.Util;
 import org.metricus.jdm.os.UtilOs;

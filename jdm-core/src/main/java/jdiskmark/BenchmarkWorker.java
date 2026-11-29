@@ -1,11 +1,12 @@
 package jdiskmark;
 // constants
+import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.EM;
 import org.metricus.jdm.util.Util;
-import static jdiskmark.Sample.Type.READ;
-import static jdiskmark.Sample.Type.WRITE;
+import static org.metricus.jdm.model.Sample.Type.READ;
+import static org.metricus.jdm.model.Sample.Type.WRITE;
 // global variables
 import static jdiskmark.App.msg;
 import static jdiskmark.App.dataDir;
@@ -101,7 +102,7 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
                 try {
                     SwingUtilities.invokeAndWait(() -> {
                         for (Sample s : toFlush) {
-                            switch (s.type) {
+                            switch (s.getType()) {
                                 case WRITE -> Gui.addWriteSample(s);
                                 case READ  -> Gui.addReadSample(s);
                             }
@@ -296,7 +297,7 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
     @Override
     protected void process(List<Sample> sampleList) {
         sampleList.stream().forEach((Sample s) -> {
-            switch (s.type) {
+            switch (s.getType()) {
                 case WRITE -> Gui.addWriteSample(s);
                 case READ -> Gui.addReadSample(s);
             }

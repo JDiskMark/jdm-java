@@ -21,7 +21,6 @@ import java.util.logging.Logger;
 import jdiskmark.App;
 import jdiskmark.LocalDateTimeAttributeConverter;
 import jdiskmark.Portal;
-import jdiskmark.Smart;
 
 /**
  * A point-in-time snapshot of S.M.A.R.T. health data for one drive.

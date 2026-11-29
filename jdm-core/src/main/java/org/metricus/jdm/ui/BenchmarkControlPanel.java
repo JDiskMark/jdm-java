@@ -12,7 +12,7 @@ import java.util.logging.Logger;
 import jdiskmark.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkConfig;
-import jdiskmark.BenchmarkProfile;
+import org.metricus.jdm.model.BenchmarkProfile;
 import jdiskmark.Gui;
 import static jdiskmark.MainFrame.DF;
 

@@ -49,7 +49,7 @@ import jdiskmark.BatchResult;
 import jdiskmark.BatchWorker;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
-import jdiskmark.BenchmarkProfile;
+import org.metricus.jdm.model.BenchmarkProfile;
 import jdiskmark.BenchmarkRunner;
 import jdiskmark.DiskUsageInfo;
 import jdiskmark.DriveChecker;

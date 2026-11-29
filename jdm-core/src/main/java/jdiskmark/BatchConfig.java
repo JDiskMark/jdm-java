@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BenchmarkProfile;
 import java.io.File;
 import java.util.List;
 

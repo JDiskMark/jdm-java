@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -24,10 +24,12 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import jdiskmark.App;
+import jdiskmark.BenchmarkRunner;
+import jdiskmark.RoundingSerializer;
 
 import static jdiskmark.App.MEGABYTE;
 import static org.metricus.jdm.model.Benchmark.BlockSequence.RANDOM;
-import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.util.Util;
 
 
@@ -53,7 +55,7 @@ public class Sample {
     // needed for jackson
     public Sample() {}
     
-    Sample(Type type, int sampleNumber) {
+    public Sample(Type type, int sampleNumber) {
         this.type = type;
         sampleNum = sampleNumber;
     }
@@ -135,11 +137,11 @@ public class Sample {
     @JsonIgnore
     public File getTestFile(BenchmarkRunner bRunner) {
         if (App.multiFile) {
-            return new File(bRunner.config.getTestDir() + File.separator + "testdata" + sampleNum + ".jdm");
+            return new File(bRunner.getConfig().getTestDir() + File.separator + "testdata" + sampleNum + ".jdm");
         }
         int part = bRunner.fileIndex(sampleNum);
         String name = (part == 0) ? "testdata.jdm" : "testdata.part" + part + ".jdm";
-        return new File(bRunner.config.getTestDir() + File.separator + name);
+        return new File(bRunner.getConfig().getTestDir() + File.separator + name);
     }
     
     /** Start of this sample's region; in single-file mode each sample has its own region. */
@@ -224,7 +226,7 @@ public class Sample {
     
     public void measureWrite(long blockSize, int numOfBlocks, BenchmarkRunner bRunner) {
         long totalBytesWritten = 0;
-        long byteAlignment = bRunner.effectiveAlignment;
+        long byteAlignment = bRunner.getEffectiveAlignment();
         File testFile = getTestFile(bRunner);
         long base = regionOffset(blockSize, numOfBlocks, bRunner);
         long startTime = System.nanoTime();
@@ -255,10 +257,10 @@ public class Sample {
             if (retryFc == null) break;
             try (FileChannel fc = retryFc; Arena arena = Arena.ofConfined()) {
                 MemorySegment segment = arena.allocate(blockSize, byteAlignment);
-                MemorySegment.copy(MemorySegment.ofArray(bRunner.blockArr), 0, segment, 0, blockSize);
+                MemorySegment.copy(MemorySegment.ofArray(bRunner.getBlockArr()), 0, segment, 0, blockSize);
                 totalBytesWritten = 0;
                 // each block exactly once, so the whole region exists for later random reads
-                int[] writeOrder = (bRunner.config.getBlockOrder() == RANDOM)
+                int[] writeOrder = (bRunner.getConfig().getBlockOrder() == RANDOM)
                         ? Util.shuffledIndices(numOfBlocks) : null;
                 for (int b = 0; b < numOfBlocks; b++) {
                     if (bRunner.isStopping()) break;
@@ -301,7 +303,7 @@ public void prepareRead(long blockSize, int numOfBlocks, BenchmarkRunner bRunner
 
     // macOS Direct I/O (F_NOCACHE) still serves reads from pages already cached, and the
     // cache is not dropped when Direct I/O is on, so the prep data must not enter the cache (#288)
-    boolean direct = App.isMacOs() && Boolean.TRUE.equals(bRunner.config.getDirectIoEnabled());
+    boolean direct = App.isMacOs() && Boolean.TRUE.equals(bRunner.getConfig().getDirectIoEnabled());
     try {
         writePrepData(testFile, options, direct, base, blockSize, numOfBlocks, bRunner);
     } catch (IOException | UnsupportedOperationException e) {
@@ -322,8 +324,8 @@ private void writePrepData(File testFile, Set<OpenOption> options, boolean direc
     if (direct) openOptions.add(ExtendedOpenOption.DIRECT);
     try (FileChannel fc = FileChannel.open(testFile.toPath(), openOptions);
          Arena arena = Arena.ofConfined()) {
-        MemorySegment segment = arena.allocate(blockSize, bRunner.effectiveAlignment);
-        MemorySegment.copy(MemorySegment.ofArray(bRunner.blockArr), 0, segment, 0, blockSize);
+        MemorySegment segment = arena.allocate(blockSize, bRunner.getEffectiveAlignment());
+        MemorySegment.copy(MemorySegment.ofArray(bRunner.getBlockArr()), 0, segment, 0, blockSize);
         long totalBytesWritten = 0;
         for (int b = 0; b < numOfBlocks; b++) {
             if (bRunner.isStopping()) break;
@@ -350,7 +352,7 @@ private RuntimeException prepFailed(File testFile, Exception e) {
         File testFile = getTestFile(bRunner);
         long base = regionOffset(blockSize, numOfBlocks, bRunner);
         long startTime = System.nanoTime();
-        long byteAlignment = bRunner.effectiveAlignment;
+        long byteAlignment = bRunner.getEffectiveAlignment();
         
         Set<OpenOption> options = new HashSet<>();
         options.add(StandardOpenOption.READ);
@@ -378,7 +380,7 @@ private RuntimeException prepFailed(File testFile, Exception e) {
                 totalBytesRead = 0;
                 for (int b = 0; b < numOfBlocks; b++) {
                     if (bRunner.isStopping()) break;
-                    long blockIndex = (bRunner.config.getBlockOrder() == RANDOM) ? Util.randInt(0, (int)(numOfBlocks - 1)) : b;
+                    long blockIndex = (bRunner.getConfig().getBlockOrder() == RANDOM) ? Util.randInt(0, (int)(numOfBlocks - 1)) : b;
                     long byteOffset = base + blockIndex * blockSize;
                     int read = fc.read(segment.asByteBuffer(), byteOffset);
                     if (read < 0) {

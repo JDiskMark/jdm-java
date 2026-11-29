@@ -1,5 +1,7 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.Smart;
+import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.SmartSnapshot;
 import org.metricus.jdm.model.BenchmarkConfig;
 import org.metricus.jdm.model.BenchmarkOperation;
@@ -1406,39 +1408,39 @@ public final class Gui {
     }
     
     public static void addWriteSample(Sample s) {
-        wSeries.add(s.sampleNum, s.bwMbSec);
-        wAvgSeries.add(s.sampleNum, s.cumAvg);
+        wSeries.add(s.getSampleNum(), s.getBwMbSec());
+        wAvgSeries.add(s.getSampleNum(), s.getAvg());
         if (showMaxMin) {
-            wMaxSeries.add(s.sampleNum, s.cumMax);
-            wMinSeries.add(s.sampleNum, s.cumMin);
+            wMaxSeries.add(s.getSampleNum(), s.getMax());
+            wMinSeries.add(s.getSampleNum(), s.getMin());
         }
-        if (showVolatilityBand && s.cumStdDev > 0) {
-            double upper = s.cumAvg + App.BAND_K * s.cumStdDev;
-            double lower = Math.max(0, s.cumAvg - App.BAND_K * s.cumStdDev);
-            wUpperBand.add(s.sampleNum, upper);
-            wLowerBand.add(s.sampleNum, lower);
+        if (showVolatilityBand && s.getStdDev() > 0) {
+            double upper = s.getAvg() + App.BAND_K * s.getStdDev();
+            double lower = Math.max(0, s.getAvg() - App.BAND_K * s.getStdDev());
+            wUpperBand.add(s.getSampleNum(), upper);
+            wLowerBand.add(s.getSampleNum(), lower);
         }
         if (showDriveAccess) {
-            wDrvAccess.add(s.sampleNum, s.accessTimeMs);
+            wDrvAccess.add(s.getSampleNum(), s.getAccessTimeMs());
         }
         controlPanel.refreshWriteMetrics();
     }
     
     public static void addReadSample(Sample s) {
-        rSeries.add(s.sampleNum, s.bwMbSec);
-        rAvgSeries.add(s.sampleNum, s.cumAvg);
+        rSeries.add(s.getSampleNum(), s.getBwMbSec());
+        rAvgSeries.add(s.getSampleNum(), s.getAvg());
         if (showMaxMin) {
-            rMaxSeries.add(s.sampleNum, s.cumMax);
-            rMinSeries.add(s.sampleNum, s.cumMin);
+            rMaxSeries.add(s.getSampleNum(), s.getMax());
+            rMinSeries.add(s.getSampleNum(), s.getMin());
         }
-        if (showVolatilityBand && s.cumStdDev > 0) {
-            double upper = s.cumAvg + App.BAND_K * s.cumStdDev;
-            double lower = Math.max(0, s.cumAvg - App.BAND_K * s.cumStdDev);
-            rUpperBand.add(s.sampleNum, upper);
-            rLowerBand.add(s.sampleNum, lower);
+        if (showVolatilityBand && s.getStdDev() > 0) {
+            double upper = s.getAvg() + App.BAND_K * s.getStdDev();
+            double lower = Math.max(0, s.getAvg() - App.BAND_K * s.getStdDev());
+            rUpperBand.add(s.getSampleNum(), upper);
+            rLowerBand.add(s.getSampleNum(), lower);
         }
         if (showDriveAccess) {
-            rDrvAccess.add(s.sampleNum, s.accessTimeMs);
+            rDrvAccess.add(s.getSampleNum(), s.getAccessTimeMs());
         }
         controlPanel.refreshReadMetrics();
     }

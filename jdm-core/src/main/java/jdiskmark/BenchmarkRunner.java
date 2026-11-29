@@ -1,5 +1,7 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.Smart;
+import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.BenchmarkConfig;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.Benchmark;
@@ -93,17 +95,20 @@ public class BenchmarkRunner {
     
     final BenchmarkListener listener;
     final BenchmarkConfig config;
+    public BenchmarkConfig getConfig() { return config; }
     final AtomicLong lastUpdateMs = new AtomicLong(0);
     final LongAdder writeUnitsComplete = new LongAdder();
     final LongAdder readUnitsComplete = new LongAdder();
     long unitsTotal;
     long blockSize;
     long effectiveAlignment;
+    public long getEffectiveAlignment() { return effectiveAlignment; }
     /** First sample number of this run; single-file regions are offset from it. */
     int firstSample;
     /** Sample regions per single-file data file; 0 when one file holds them all (#253). */
     int samplesPerFile = 0;
     byte[] blockArr; // random write pattern, also the legacy io buffer
+    public byte[] getBlockArr() { return blockArr; }
     final AtomicBoolean directDisabled = new AtomicBoolean(false);
     /** Badge reason from the first disableDirectIo() call, re-applied after the run's mark reset. */
     private volatile String directDisabledMsg = null;
@@ -320,7 +325,7 @@ public class BenchmarkRunner {
      * when it is found not to work. Safe to call from multiple threads; only
      * the first call logs and updates state.
      */
-    void disableDirectIo(String reason) {
+    public void disableDirectIo(String reason) {
         boolean first;
         boolean isNew;
         synchronized (directReasons) {
@@ -492,13 +497,13 @@ public class BenchmarkRunner {
     }
 
     /** Single-file data file holding {@code sampleNum}; 0 is {@code testdata.jdm}. */
-    int fileIndex(int sampleNum) {
+    public int fileIndex(int sampleNum) {
         int region = sampleNum - firstSample;
         return samplesPerFile > 0 ? region / samplesPerFile : 0;
     }
 
     /** Region of {@code sampleNum} within its single-file data file. */
-    int regionInFile(int sampleNum) {
+    public int regionInFile(int sampleNum) {
         int region = sampleNum - firstSample;
         return samplesPerFile > 0 ? region % samplesPerFile : region;
     }
@@ -548,7 +553,7 @@ public class BenchmarkRunner {
      * written back later, so each write sample ends with a flush (timed) to
      * measure the drive instead of memory.
      */
-    boolean flushWriteSamples() {
+    public boolean flushWriteSamples() {
         boolean flush = !Boolean.TRUE.equals(config.getDirectIoEnabled())
                 && !Boolean.TRUE.equals(config.getWriteSyncEnabled());
         if (flush && flushNoted.compareAndSet(false, true)) {
@@ -641,10 +646,10 @@ public class BenchmarkRunner {
                         //TODO: review for putting into onSampleComplete
                         App.updateMetrics(sample);
                         // Update op-level cumulative stats
-                        op.setMax(sample.cumMax);
-                        op.setMin(sample.cumMin);
-                        op.setBandwidth(sample.cumAvg);
-                        op.setLatency(sample.cumAccTimeMs);
+                        op.setMax(sample.getMax());
+                        op.setMin(sample.getMin());
+                        op.setBandwidth(sample.getAvg());
+                        op.setLatency(sample.getAccessTimeMs());
                         op.add(sample);
 
                         listener.onSampleComplete(sample);
@@ -702,7 +707,7 @@ public class BenchmarkRunner {
     private volatile boolean cleanupSafe = true;
 
     /** True when the run was cancelled by the user or aborted by a failed worker. */
-    boolean isStopping() {
+    public boolean isStopping() {
         return aborted.get() || listener.isCancelled();
     }
 

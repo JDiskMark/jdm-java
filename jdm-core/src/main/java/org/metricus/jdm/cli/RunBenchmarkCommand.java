@@ -16,7 +16,7 @@ import jdiskmark.App;
 import org.metricus.jdm.model.Benchmark.BenchmarkType;
 import org.metricus.jdm.model.Benchmark.BlockSequence;
 import jdiskmark.App.IoEngine;
-import jdiskmark.BenchmarkProfile;
+import org.metricus.jdm.model.BenchmarkProfile;
 import jdiskmark.BenchmarkRunner;
 import jdiskmark.GcDetector;
 

@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import java.util.List;

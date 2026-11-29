@@ -8,11 +8,11 @@ import java.util.logging.Logger;
 
 import jdiskmark.App;
 import org.metricus.jdm.model.Benchmark;
-import jdiskmark.BenchmarkProfile;
+import org.metricus.jdm.model.BenchmarkProfile;
 import jdiskmark.BenchmarkRunner;
 import org.metricus.jdm.model.EM;
 import jdiskmark.Exporter;
-import jdiskmark.Sample;
+import org.metricus.jdm.model.Sample;
 import static jdiskmark.App.msg;
 
 import org.metricus.jdm.util.Util;

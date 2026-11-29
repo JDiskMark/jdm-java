@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.model.Benchmark;
 
 public sealed interface BatchEvent {

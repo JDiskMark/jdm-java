@@ -1,6 +1,7 @@
 package jdiskmark;
 
 
+import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.ui.BatchReportsPanel;
 import org.metricus.jdm.ui.BatchPanel;
 import org.metricus.jdm.ui.BenchmarkControlPanel;

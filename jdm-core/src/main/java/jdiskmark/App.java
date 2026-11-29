@@ -1,5 +1,8 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BenchmarkProfile;
+import org.metricus.jdm.model.Smart;
+import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.BenchmarkConfig;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.Benchmark;
@@ -1251,91 +1254,89 @@ public class App {
     }
 
     public static void updateMetrics(Sample s) {
-        if (s.type == Sample.Type.WRITE) {
-            if (wMax == -1 || wMax < s.bwMbSec) {
-                wMax = s.bwMbSec;
+        int n = s.getSampleNum();
+        double bwMbSec = s.getBwMbSec();
+        if (s.getType() == Sample.Type.WRITE) {
+            if (wMax == -1 || wMax < bwMbSec) {
+                wMax = bwMbSec;
             }
-            if (wMin == -1 || wMin > s.bwMbSec) {
-                wMin = s.bwMbSec;
+            if (wMin == -1 || wMin > bwMbSec) {
+                wMin = bwMbSec;
             }
             // cumulative average bw
             if (wAvg == -1) {
-                wAvg = s.bwMbSec;
+                wAvg = bwMbSec;
             } else {
-                int n = s.sampleNum;
-                wAvg = (((double) (n - 1) * wAvg) + s.bwMbSec) / (double) n;
+                wAvg = (((double) (n - 1) * wAvg) + bwMbSec) / (double) n;
             }
             // cumulative access time
             if (wAcc == -1) {
-                wAcc = s.accessTimeMs;
+                wAcc = s.getAccessTimeMs();
             } else {
-                int n = s.sampleNum;
-                wAcc = (((double) (n - 1) * wAcc) + s.accessTimeMs) / (double) n;
+                wAcc = (((double) (n - 1) * wAcc) + s.getAccessTimeMs()) / (double) n;
             }
             // update sample
-            s.cumAvg = wAvg;
-            s.cumMax = wMax;
-            s.cumMin = wMin;
-            s.cumAccTimeMs = wAcc;
+            s.setAvg(wAvg);
+            s.setMax(wMax);
+            s.setMin(wMin);
+            s.setAccessTimeMs(wAcc);
             // rolling window std dev for volatility band
-            int wi = (s.sampleNum - 1) % BAND_WINDOW;
+            int wi = (n - 1) % BAND_WINDOW;
             if (wWindowCount >= BAND_WINDOW) {
                 double old = wBwWindow[wi];
                 wWindowSum -= old;
                 wWindowSumSq -= old * old;
             }
-            wBwWindow[wi] = s.bwMbSec;
-            wWindowSum += s.bwMbSec;
-            wWindowSumSq += s.bwMbSec * s.bwMbSec;
+            wBwWindow[wi] = bwMbSec;
+            wWindowSum += bwMbSec;
+            wWindowSumSq += bwMbSec * bwMbSec;
             wWindowCount++;
             int wn = Math.min(wWindowCount, BAND_WINDOW);
             if (wn >= 2) {
                 double mean = wWindowSum / wn;
                 double variance = (wWindowSumSq / wn) - (mean * mean);
-                s.cumStdDev = Math.sqrt(Math.max(0, variance));
+                s.setStdDev(Math.sqrt(Math.max(0, variance)));
             }
         } else {
-            if (rMax == -1 || rMax < s.bwMbSec) {
-                rMax = s.bwMbSec;
+            if (rMax == -1 || rMax < bwMbSec) {
+                rMax = bwMbSec;
             }
-            if (rMin == -1 || rMin > s.bwMbSec) {
-                rMin = s.bwMbSec;
+            if (rMin == -1 || rMin > bwMbSec) {
+                rMin = bwMbSec;
             }
             // cumulative bw
             if (rAvg == -1) {
-                rAvg = s.bwMbSec;
+                rAvg = bwMbSec;
             } else {
-                int n = s.sampleNum;
-                rAvg = (((double) (n - 1) * rAvg) + s.bwMbSec) / (double) n;
+                rAvg = (((double) (n - 1) * rAvg) + bwMbSec) / (double) n;
             }
             // cumulative access time
             if (rAcc == -1) {
-                rAcc = s.accessTimeMs;
+                rAcc = s.getAccessTimeMs();
             } else {
-                int n = s.sampleNum;
-                rAcc = (((double) (n - 1) * rAcc) + s.accessTimeMs) / (double) n;
+                rAcc = (((double) (n - 1) * rAcc) + s.getAccessTimeMs()) / (double) n;
             }
             // update sample
-            s.cumAvg = rAvg;
-            s.cumMax = rMax;
-            s.cumMin = rMin;
-            s.cumAccTimeMs = rAcc;
+            s.setAvg(rAvg);
+            s.setMax(rMax);
+            s.setMin(rMin);
+            s.setAccessTimeMs(rAcc);
             // rolling window std dev for volatility band
-            int ri = (s.sampleNum - 1) % BAND_WINDOW;
+            int ri = (n - 1) % BAND_WINDOW;
             if (rWindowCount >= BAND_WINDOW) {
                 double old = rBwWindow[ri];
                 rWindowSum -= old;
                 rWindowSumSq -= old * old;
             }
-            rBwWindow[ri] = s.bwMbSec;
-            rWindowSum += s.bwMbSec;
-            rWindowSumSq += s.bwMbSec * s.bwMbSec;
+            rBwWindow[ri] = bwMbSec;
+            rWindowSum += bwMbSec;
+            rWindowSumSq += bwMbSec * bwMbSec;
             rWindowCount++;
             int rn = Math.min(rWindowCount, BAND_WINDOW);
             if (rn >= 2) {
                 double mean = rWindowSum / rn;
                 double variance = (rWindowSumSq / rn) - (mean * mean);
-                s.cumStdDev = Math.sqrt(Math.max(0, variance));
+                s.setStdDev(Math.sqrt(Math.max(0, variance)));
             }
         }
     }

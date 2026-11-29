@@ -10,7 +10,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import jdiskmark.App;
-import jdiskmark.Smart;
+import org.metricus.jdm.model.Smart;
 
 
 /**

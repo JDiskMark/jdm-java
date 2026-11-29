@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 
 import jdiskmark.App;
 import jdiskmark.DiskUsageInfo;
-import jdiskmark.Smart;
+import org.metricus.jdm.model.Smart;
 import jdiskmark.SmartEscalation;
 import static org.metricus.jdm.os.UtilOs.CAPACITY_PS_FILENAME;
 import static org.metricus.jdm.os.UtilOs.DISK_MODEL_PS_FILENAME;
