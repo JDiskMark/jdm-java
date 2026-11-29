@@ -1,7 +1,9 @@
-
-package jdiskmark;
+package org.metricus.jdm.cli;
 
 import picocli.CommandLine.IVersionProvider;
+
+import jdiskmark.App;
+
 
 public class VersionProvider implements IVersionProvider {
     @Override

@@ -1,5 +1,7 @@
 package jdiskmark;
 
+import org.metricus.jdm.cli.BenchmarkCallable;
+import org.metricus.jdm.cli.Cli;
 import static jdiskmark.DriveChecker.validateTargetDirectory;
 
 import java.io.File;

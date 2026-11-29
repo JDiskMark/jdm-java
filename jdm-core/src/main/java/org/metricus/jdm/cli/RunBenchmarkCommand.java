@@ -1,7 +1,9 @@
-package jdiskmark;
+package org.metricus.jdm.cli;
 
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
+import picocli.CommandLine;
+import picocli.CommandLine.Spec;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -9,11 +11,15 @@ import java.util.concurrent.Callable;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+
+import jdiskmark.App;
 import jdiskmark.Benchmark.BenchmarkType;
 import jdiskmark.Benchmark.BlockSequence;
 import jdiskmark.App.IoEngine;
-import picocli.CommandLine;
-import picocli.CommandLine.Spec;
+import jdiskmark.BenchmarkProfile;
+import jdiskmark.BenchmarkRunner;
+import jdiskmark.GcDetector;
+
 
 @Command(name = "run", description = "Starts a disk benchmark test with specified parameters.")
 public class RunBenchmarkCommand implements Callable<Integer> {
@@ -186,7 +192,7 @@ public class RunBenchmarkCommand implements Callable<Integer> {
         }
         try {
             // configure the profile
-            System.out.println("loading profile: " + profile.name);
+            System.out.println("loading profile: " + profile.getName());
             App.loadProfile(profile);
             // apply profile parameter overrides
             applyOverrides(spec.commandLine().getParseResult());

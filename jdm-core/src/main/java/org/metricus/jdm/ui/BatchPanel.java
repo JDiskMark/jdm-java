@@ -1,7 +1,5 @@
 package org.metricus.jdm.ui;
 
-import org.metricus.jdm.ui.RightTableCellRenderer;
-import org.metricus.jdm.ui.CenterTableCellRenderer;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -33,6 +31,17 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
+
+import org.jfree.chart.ChartPanel;
+import org.jfree.chart.JFreeChart;
+import org.jfree.chart.axis.CategoryAxis;
+import org.jfree.chart.axis.NumberAxis;
+import org.jfree.chart.plot.CategoryPlot;
+import org.jfree.chart.plot.PlotOrientation;
+import org.jfree.chart.renderer.category.BarRenderer;
+import org.jfree.chart.renderer.category.StandardBarPainter;
+import org.jfree.data.category.DefaultCategoryDataset;
+
 import jdiskmark.App;
 import jdiskmark.BatchConfig;
 import jdiskmark.BatchEvent;
@@ -45,15 +54,6 @@ import jdiskmark.BenchmarkRunner;
 import jdiskmark.DiskUsageInfo;
 import jdiskmark.DriveChecker;
 import jdiskmark.Gui;
-import org.jfree.chart.ChartPanel;
-import org.jfree.chart.JFreeChart;
-import org.jfree.chart.axis.CategoryAxis;
-import org.jfree.chart.axis.NumberAxis;
-import org.jfree.chart.plot.CategoryPlot;
-import org.jfree.chart.plot.PlotOrientation;
-import org.jfree.chart.renderer.category.BarRenderer;
-import org.jfree.chart.renderer.category.StandardBarPainter;
-import org.jfree.data.category.DefaultCategoryDataset;
 
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.util.DriveDetailsCache;

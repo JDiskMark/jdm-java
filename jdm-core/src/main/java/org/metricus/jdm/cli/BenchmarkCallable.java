@@ -1,13 +1,22 @@
-package jdiskmark;
-
-import org.metricus.jdm.util.Util;
-import static jdiskmark.App.msg;
+package org.metricus.jdm.cli;
 
 import jakarta.persistence.EntityManager;
 import java.io.IOException;
 import java.util.concurrent.Callable;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import jdiskmark.App;
+import jdiskmark.Benchmark;
+import jdiskmark.BenchmarkProfile;
+import jdiskmark.BenchmarkRunner;
+import jdiskmark.EM;
+import jdiskmark.Exporter;
+import jdiskmark.Sample;
+import static jdiskmark.App.msg;
+
+import org.metricus.jdm.util.Util;
+
 
 /**
  * CLI version of the benchmark runner.
@@ -40,7 +49,7 @@ public class BenchmarkCallable implements Callable<Benchmark> {
         @Override
         public void onSampleComplete(Sample s) {
             if (App.verbose) {
-                System.out.println(String.format("\n%s Sample %d: %s MB/s", s.type, s.sampleNum, s.getBwMbSecDisplay()));
+                System.out.println(String.format("\n%s Sample %d: %s MB/s", s.getType(), s.getSampleNum(), s.getBwMbSecDisplay()));
             }
         }
 

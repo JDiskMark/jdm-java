@@ -12,7 +12,7 @@ public class EM {
     
     private static EntityManager em = null;
     
-    static EntityManager getEntityManager() {
+    public static EntityManager getEntityManager() {
         if (em == null) {
             EntityManagerFactory emf = Persistence.createEntityManagerFactory("JDiskMarkPU");
             em = emf.createEntityManager();

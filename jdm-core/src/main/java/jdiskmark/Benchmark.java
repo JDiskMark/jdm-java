@@ -1,7 +1,5 @@
 package jdiskmark;
 
-import org.metricus.jdm.util.Util;
-import org.metricus.jdm.os.UtilOs;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonGenerator;
@@ -38,6 +36,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import org.metricus.jdm.util.Util;
+import org.metricus.jdm.os.UtilOs;
+
 
 /**
  * A benchmark
