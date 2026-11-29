@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonSerializer;

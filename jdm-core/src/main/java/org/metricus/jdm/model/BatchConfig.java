@@ -1,5 +1,7 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
+import jdiskmark.App;
+import jdiskmark.DriveChecker;
 import org.metricus.jdm.model.BenchmarkProfile;
 import java.io.File;
 import java.util.List;

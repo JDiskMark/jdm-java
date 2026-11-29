@@ -1,15 +1,5 @@
 package jdiskmark;
 
-import org.metricus.jdm.model.BenchmarkProfile;
-import org.metricus.jdm.model.Smart;
-import org.metricus.jdm.model.Sample;
-import org.metricus.jdm.model.BenchmarkConfig;
-import org.metricus.jdm.model.BenchmarkOperation;
-import org.metricus.jdm.model.Benchmark;
-import org.metricus.jdm.cli.BenchmarkCallable;
-import org.metricus.jdm.cli.Cli;
-import static jdiskmark.DriveChecker.validateTargetDirectory;
-
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -39,9 +29,18 @@ import picocli.CommandLine;
 
 import jdiskmark.App.IoEngine;
 import jdiskmark.App.SectorAlignment;
+import static jdiskmark.DriveChecker.validateTargetDirectory;
+
+import org.metricus.jdm.cli.BenchmarkCallable;
+import org.metricus.jdm.cli.Cli;
 import org.metricus.jdm.model.Benchmark.BenchmarkType;
 import org.metricus.jdm.model.Benchmark.BlockSequence;
-
+import org.metricus.jdm.model.BenchmarkProfile;
+import org.metricus.jdm.model.BenchmarkConfig;
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
+import org.metricus.jdm.model.Sample;
+import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.os.UtilsMac;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsWin;
@@ -50,6 +49,7 @@ import org.metricus.jdm.ui.Palette;
 import org.metricus.jdm.ui.Theme;
 import org.metricus.jdm.util.DriveDetailsCache;
 import org.metricus.jdm.util.LockedTestData;
+import org.metricus.jdm.util.Logging;
 import org.metricus.jdm.util.Util;
 
 /**

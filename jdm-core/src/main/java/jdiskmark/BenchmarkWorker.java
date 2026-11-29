@@ -1,15 +1,4 @@
 package jdiskmark;
-// constants
-import org.metricus.jdm.model.Sample;
-import org.metricus.jdm.model.BenchmarkOperation;
-import org.metricus.jdm.model.Benchmark;
-import org.metricus.jdm.model.EM;
-import org.metricus.jdm.util.Util;
-import static org.metricus.jdm.model.Sample.Type.READ;
-import static org.metricus.jdm.model.Sample.Type.WRITE;
-// global variables
-import static jdiskmark.App.msg;
-import static jdiskmark.App.dataDir;
 
 import jakarta.persistence.EntityManager;
 import java.lang.reflect.InvocationTargetException;
@@ -22,6 +11,17 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+
+import static jdiskmark.App.msg;
+import static jdiskmark.App.dataDir;
+
+import static org.metricus.jdm.model.Sample.Type.READ;
+import static org.metricus.jdm.model.Sample.Type.WRITE;
+import org.metricus.jdm.model.Sample;
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
+import org.metricus.jdm.model.EM;
+import org.metricus.jdm.util.Util;
 import org.metricus.jdm.ui.Tabs;
 import org.metricus.jdm.util.LockedTestData;
 

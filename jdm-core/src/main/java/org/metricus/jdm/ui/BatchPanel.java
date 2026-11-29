@@ -43,9 +43,9 @@ import org.jfree.chart.renderer.category.StandardBarPainter;
 import org.jfree.data.category.DefaultCategoryDataset;
 
 import jdiskmark.App;
-import jdiskmark.BatchConfig;
-import jdiskmark.BatchEvent;
-import jdiskmark.BatchResult;
+import org.metricus.jdm.model.BatchConfig;
+import org.metricus.jdm.model.BatchEvent;
+import org.metricus.jdm.model.BatchResult;
 import jdiskmark.BatchWorker;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;

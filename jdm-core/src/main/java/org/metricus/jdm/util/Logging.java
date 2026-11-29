@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.util;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -10,6 +10,8 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+
+import jdiskmark.App;
 
 /**
  * Bootstraps file-based logging with rotation for production releases.

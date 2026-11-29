@@ -1,5 +1,8 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BatchConfig;
+import org.metricus.jdm.model.BatchEvent;
+import org.metricus.jdm.model.BatchResult;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.BenchmarkOperation;
@@ -120,11 +123,22 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
         return batchResult;
     }
 
+    private static void applyProfileToApp(BenchmarkProfile profile, File driveLocation) {
+        App.loadProfile(profile);
+        File resolved = DriveChecker.resolveLocationForRoot(driveLocation);
+        if (resolved == null) {
+            throw new IllegalStateException(
+                    "No writable location found on " + driveLocation.getAbsolutePath());
+        }
+        App.locationDir = resolved;
+        App.dataDir = new File(resolved.getAbsolutePath() + File.separator + App.DATADIRNAME);
+    }
+
     private BatchResult.RunResult runSingle(int runIndex, UUID batchId, File drive, String driveModel,
                                              BenchmarkProfile profile, boolean isRetry) {
         BenchmarkRunner bRunner = null;
         try {
-            config.applyProfileToApp(profile, drive);
+            applyProfileToApp(profile, drive);
             LockedTestData.awaitStartupCleanup();
             // earlier Direct I/O test data on this drive is locked until exit; use a fresh folder (#268)
             if (LockedTestData.hasLocked(App.locationDir)) {

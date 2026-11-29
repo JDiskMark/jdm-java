@@ -1,7 +1,4 @@
-package jdiskmark;
-
-import org.metricus.jdm.model.BenchmarkProfile;
-import org.metricus.jdm.model.Benchmark;
+package org.metricus.jdm.model;
 
 public sealed interface BatchEvent {
     record RunStarted(int runIndex, int totalRuns, String drivePath, String driveModel, BenchmarkProfile profile) implements BatchEvent {}

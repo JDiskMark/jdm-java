@@ -36,8 +36,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
 import jdiskmark.App;
-import jdiskmark.LocalDateTimeAttributeConverter;
 import jdiskmark.RenderFrequencyMode;
 
 import org.metricus.jdm.util.Util;
@@ -60,11 +60,11 @@ import org.metricus.jdm.os.UtilOs;
     query="SELECT b FROM Benchmark b WHERE b.batchId = :batchId ORDER BY b.startTime")
 })
 public class Benchmark implements Serializable {
-    
+
     static final DecimalFormat DF = new DecimalFormat("###.##");
     static final DecimalFormat DFT = new DecimalFormat("###");
     static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    
+
     public enum BenchmarkType {
         READ("Read"),
         WRITE("Write"),
@@ -95,7 +95,7 @@ public class Benchmark implements Serializable {
         @Override
         public String toString() { return display; }
     }
-    
+
     /**
      * Jackson custom serializer to convert the Java UUID into a plain string.
      *
@@ -120,7 +120,7 @@ public class Benchmark implements Serializable {
             }
         }
     }
-    
+
     // surrogate key
     /**
      * The unique identifier for this benchmark run.
@@ -144,7 +144,7 @@ public class Benchmark implements Serializable {
     @JsonProperty("_id")
     @JsonSerialize(using = UuidToMongoIdSerializer.class)
     private UUID id;
-    
+
     // PII: #117 set only after a user elects to login to access their profile
     // @Column
     String username = "anonymous"; // "user" is reserved in Derby
@@ -161,12 +161,12 @@ public class Benchmark implements Serializable {
     String systemId = "";
     public String getSystemId() { return systemId; }
     public void setSystemId(String id) { systemId = id; }
-    
+
     // system info
     @Embedded
     final BenchmarkSystemInfo systemInfo = new BenchmarkSystemInfo();
     public BenchmarkSystemInfo getSystemInfo() { return systemInfo; }
-    
+
     // drive info
     @Embedded
     final BenchmarkDriveInfo driveInfo = new BenchmarkDriveInfo();
@@ -176,7 +176,7 @@ public class Benchmark implements Serializable {
     @Embedded
     BenchmarkConfig config = new BenchmarkConfig();
     public BenchmarkConfig getConfig() { return config; }
-    
+
     // timestamps
     @Column
     private boolean archived = false;
@@ -187,16 +187,16 @@ public class Benchmark implements Serializable {
     @Column(name = "startTime", columnDefinition = "TIMESTAMP")
     LocalDateTime startTime;
     public LocalDateTime getStartTime() { return startTime; }
-    
+
     @Convert(converter = LocalDateTimeAttributeConverter.class)
     @Column
     LocalDateTime endTime = null;
     public LocalDateTime getEndTime() { return endTime; }
-    
+
     // exact offset/zone at start; LocalDateTime is ambiguous in the DST fall-back hour
     @Transient
     private ZonedDateTime startZoned;
-    
+
     @OneToMany(mappedBy = "benchmark", cascade = CascadeType.ALL, orphanRemoval = true)
     List<BenchmarkOperation> operations = new ArrayList<>();
     public List<BenchmarkOperation> getOperations() { return operations; }
@@ -236,12 +236,12 @@ public class Benchmark implements Serializable {
         }
         return null;
     }
-    
+
     @Override
     public String toString() {
         return "Benchmark(" + config.benchmarkType + ") start=" + startTime + "numOps=" + operations.size();
     }
-    
+
     /**
      * Use for command line output
      * @return the result string
@@ -284,42 +284,42 @@ public class Benchmark implements Serializable {
         sb.append("-------------------------------------------\n");
         return sb.toString();
     }
-    
+
     public Benchmark() {}
-    
+
     public Benchmark(BenchmarkConfig config) {
         this.config = config;
     }
-    
+
     public void recordStartTime() {
         startZoned = ZonedDateTime.now();
         startTime = startZoned.toLocalDateTime();
     }
-    
+
     public void recordEndTime() {
         endTime = LocalDateTime.now();
     }
-    
+
     // basic getters and setters
-    
+
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
-    
+
     @JsonIgnore
     public String getDriveInfoDisplay() {
         return driveInfo.driveModel + " - " + driveInfo.partitionId + ": " + getUsageTitleDisplay();
     }
-    
+
     @JsonIgnore
     public String getUsageTitleDisplay() {
         return  driveInfo.percentUsed + "% (" + DFT.format(driveInfo.usedGb) + "/" + DFT.format(driveInfo.totalGb) + " GB)";
     }
-    
+
     @JsonIgnore
     public String getUsageColumnDisplay() {
         return driveInfo.percentUsed + "%";
     }
-       
+
     public String getStartTimeString() {
         return startTime.format(DATE_FORMAT);
     }
@@ -341,7 +341,7 @@ public class Benchmark implements Serializable {
                 ? startZoned.getZone().getId()
                 : ZoneId.systemDefault().getId();
     }
-    
+
     public String getDuration() {
         if (endTime == null) {
             return "unknown";
@@ -349,15 +349,15 @@ public class Benchmark implements Serializable {
         long diffMs = Duration.between(startTime, endTime).toMillis();
         return String.valueOf(diffMs);
     }
-    
+
     // utility methods for collection
-    
+
     @JsonIgnore
     public static List<Benchmark> findAll() {
         EntityManager em = EM.getEntityManager();
         return em.createNamedQuery("Benchmark.findAll", Benchmark.class).getResultList();
     }
-    
+
     @JsonIgnore
     public static int deleteAll() {
         EntityManager em = EM.getEntityManager();
@@ -382,7 +382,7 @@ public class Benchmark implements Serializable {
             throw e;
         }
     }
-    
+
     @JsonIgnore
     public static void archive(List<UUID> benchmarkIds) {
         if (benchmarkIds.isEmpty()) return;
@@ -422,27 +422,27 @@ public class Benchmark implements Serializable {
         if (benchmarkIds.isEmpty()) {
             return 0;
         }
-        
+
         EntityManager em = EM.getEntityManager();
         em.getTransaction().begin();
-        
+
         // delete the child BenchmarkOperation records.
         String deleteOperationsJpql = "DELETE FROM BenchmarkOperation bo WHERE bo.benchmark.id IN :benchmarkIds";
         int deletedOperationsCount = em.createQuery(deleteOperationsJpql)
                 .setParameter("benchmarkIds", benchmarkIds)
                 .executeUpdate();
-        
+
         // delete the parent BenchmarkOperation records
         String deleteBenchmarksJpql = "DELETE FROM Benchmark b WHERE b.id IN :benchmarkIds";
         int deletedBenchmarksCount = em.createQuery(deleteBenchmarksJpql)
                 .setParameter("benchmarkIds", benchmarkIds)
                 .executeUpdate();
-        
+
         if (App.verbose) {
             App.msg("deletedOperations=" + deletedOperationsCount);
             App.msg("deletedBenchmarks=" + deletedBenchmarksCount);
         }
-        
+
         em.getTransaction().commit();
         return deletedBenchmarksCount;
     }

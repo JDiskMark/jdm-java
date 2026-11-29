@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;

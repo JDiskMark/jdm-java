@@ -3,7 +3,6 @@ package org.metricus.jdm.model;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jdiskmark.RoundingSerializer;
 
 @Embeddable
 public class BenchmarkDriveInfo {

@@ -53,22 +53,26 @@ org.metricus.jdm
 
 ## Proposed Mapping
 
-**root** — App, EM
+**root** — App
 
-**core** — BenchmarkRunner, BenchmarkWorker, BatchWorker, BatchConfig,
-BatchEvent, BatchResult, DiskUsageInfo, DriveChecker, GcDetector,
-RenderFrequencyMode, SmartEscalation
+**core** — BenchmarkRunner, BenchmarkWorker, BatchWorker, DiskUsageInfo,
+DriveChecker, GcDetector, RenderFrequencyMode, SmartEscalation
 
 **model** — JPA entities: Benchmark, BenchmarkOperation, SmartSnapshot;
 JPA embeddables: BenchmarkConfig, BenchmarkDriveInfo, BenchmarkSystemInfo;
 JPA converters: GcRetriedSamplesConverter, SampleAttributeConverter,
 LocalDateTimeAttributeConverter; Jackson-mapped: Sample, Smart,
-BenchmarkProfile, RoundingSerializer
+BenchmarkProfile, RoundingSerializer; batch data: BatchConfig, BatchEvent,
+BatchResult; persistence access: EM
 
-Moving an entity requires updating its `<class>` entry in
-`META-INF/persistence.xml` (`exclude-unlisted-classes` is `true`). Table and
-column names are derived from simple class and field names, so a package move
-does not change the Derby schema.
+Model classes must stay GUI and CLI agnostic: no Swing, and no writes to `App`
+state. `BatchWorker` owns applying a batch profile to `App`.
+
+Every JPA managed class (entities, embeddables, converters) is listed as a
+`<class>` entry in `META-INF/persistence.xml` (`exclude-unlisted-classes` is
+`true`); update it when adding or moving one. Table and column names are
+derived from simple class and field names, so a package move does not change
+the Derby schema.
 
 **cli** — Cli, RunBenchmarkCommand, VersionProvider, BenchmarkCallable
 

@@ -26,7 +26,6 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import jdiskmark.App;
 import jdiskmark.BenchmarkRunner;
-import jdiskmark.RoundingSerializer;
 
 import static jdiskmark.App.MEGABYTE;
 import static org.metricus.jdm.model.Benchmark.BlockSequence.RANDOM;

@@ -1,7 +1,5 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
-import org.metricus.jdm.model.BenchmarkProfile;
-import org.metricus.jdm.model.Benchmark;
 import java.io.File;
 import java.time.Duration;
 import java.time.LocalDateTime;

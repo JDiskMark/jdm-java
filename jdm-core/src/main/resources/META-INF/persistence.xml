@@ -2,9 +2,15 @@
 <persistence version="3.2" xmlns="https://jakarta.ee/xml/ns/persistence" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_2.xsd">
   <persistence-unit name="JDiskMarkPU" transaction-type="RESOURCE_LOCAL">
     <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+    <class>org.metricus.jdm.model.Benchmark</class>
     <class>org.metricus.jdm.model.BenchmarkOperation</class>
     <class>org.metricus.jdm.model.SmartSnapshot</class>
-    <class>org.metricus.jdm.model.Benchmark</class>
+    <class>org.metricus.jdm.model.BenchmarkConfig</class>
+    <class>org.metricus.jdm.model.BenchmarkDriveInfo</class>
+    <class>org.metricus.jdm.model.BenchmarkSystemInfo</class>
+    <class>org.metricus.jdm.model.LocalDateTimeAttributeConverter</class>
+    <class>org.metricus.jdm.model.SampleAttributeConverter</class>
+    <class>org.metricus.jdm.model.GcRetriedSamplesConverter</class>
     <exclude-unlisted-classes>true</exclude-unlisted-classes>
     <properties>
       <property name="jakarta.persistence.jdbc.url" value="jdbc:derby:derbyDB;create=true"/>

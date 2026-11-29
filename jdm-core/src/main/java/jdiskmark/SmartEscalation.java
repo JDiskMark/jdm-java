@@ -1,6 +1,5 @@
 package jdiskmark;
 
-import org.metricus.jdm.model.Smart;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -9,6 +8,8 @@ import java.nio.file.Path;
 import java.util.Base64;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
+
+import org.metricus.jdm.model.Smart;
 
 /**
  * Runs {@code smartctl} in a persistent elevated PowerShell agent on Windows,
