@@ -42,39 +42,55 @@ New classes should be introduced in this structure:
 
 org.metricus.jdm
   - core - benchmark algorithms
-  - io - abstract api
-  - io.win
-  - io.mac
-  - io.linux
+  - model - persisted and serialized data objects (JPA entities, embeddables,
+    converters, Jackson-mapped types)
+  - os - OS abstraction and platform implementations
   - cli - command line interface
   - ui - user interface, themes, palettes
+  - ui.palette - chart palettes
+  - ui.theme - themes
   - util - sharing, logging, export, translation
 
 ## Proposed Mapping
 
 **root** — App, EM
 
-**core** — Benchmark, BenchmarkCallable, BenchmarkConfig, BenchmarkDriveInfo,
-BenchmarkOperation, BenchmarkProfile, BenchmarkRunner, BenchmarkSystemInfo,
-BenchmarkWorker, DiskUsageInfo, GcDetector, RenderFrequencyMode,
-Sample, Smart, SmartSnapshot,
-GcRetriedSamplesConverter, SampleAttributeConverter, LocalDateTimeAttributeConverter
+**core** — BenchmarkRunner, BenchmarkWorker, BatchWorker, BatchConfig,
+BatchEvent, BatchResult, DiskUsageInfo, DriveChecker, GcDetector,
+RenderFrequencyMode, SmartEscalation
 
-**io** — DriveChecker, UtilOs (abstract interface)
-**io.win / io.mac / io.linux** — platform implementations (split from UtilOs)
+**model** — JPA entities: Benchmark, BenchmarkOperation, SmartSnapshot;
+JPA embeddables: BenchmarkConfig, BenchmarkDriveInfo, BenchmarkSystemInfo;
+JPA converters: GcRetriedSamplesConverter, SampleAttributeConverter,
+LocalDateTimeAttributeConverter; Jackson-mapped: Sample, Smart,
+BenchmarkProfile, RoundingSerializer
 
-**cli** — Cli, RunBenchmarkCommand, VersionProvider
+Moving an entity requires updating its `<class>` entry in
+`META-INF/persistence.xml` (`exclude-unlisted-classes` is `true`). Table and
+column names are derived from simple class and field names, so a package move
+does not change the Derby schema.
 
-**ui** — Gui, MainFrame, BenchmarkPanel, BenchmarkControlPanel, DrivePanel,
-SelectDriveFrame, AdvancedOptionsFrame, SmartPanel, SmartReportsPanel,
-SharingPanel, PortalEnableDialog, OperationTableSelectionListener,
-CenterTableCellRenderer, RightTableCellRenderer,
-ChartPalette, ThemeColors, GraphPaletteMenu, GraphThemeMenu, AppIcon
+**cli** — Cli, RunBenchmarkCommand, VersionProvider, BenchmarkCallable
 
-**util** — Portal, Exporter, Util, RoundingSerializer
+**ui** — Gui, MainFrame, BenchmarkPanel, SelectDriveFrame
 
-Already in `org.metricus.jdm.util`: DriveDetailsCache (per-drive OS lookup
-cache for the drive UI, validated by volume fingerprint; see #267),
+**util** — Portal, Exporter, Logging
+
+Already in `org.metricus.jdm.cli`: Cli, RunBenchmarkCommand, VersionProvider,
+BenchmarkCallable (CLI progress-bar wrapper around BenchmarkRunner).
+
+Already in `org.metricus.jdm.os`: UtilOs, UtilsLinux, UtilsMac, UtilsWin.
+
+Already in `org.metricus.jdm.ui`: AdvancedOptionsFrame, AppIcon, BatchPanel,
+BatchReportsPanel, BenchmarkControlPanel, ButtonStyles,
+CenterTableCellRenderer, DrivePanel, GraphPaletteMenu, GraphThemeMenu,
+OperationTableSelectionListener, Palette, PaletteDefinition,
+PortalEnableDialog, RightTableCellRenderer, SharingPanel, SmartPanel,
+SmartReportsPanel, Tabs, Theme, ThemeDefinition, plus `ui.palette` and
+`ui.theme` implementations.
+
+Already in `org.metricus.jdm.util`: Util, DriveDetailsCache (per-drive OS
+lookup cache for the drive UI, validated by volume fingerprint; see #267),
 LockedTestData (Direct I/O test data Java keeps locked on Windows FAT32/exFAT;
 see #268)
 

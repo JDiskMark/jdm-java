@@ -1,5 +1,7 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.Benchmark;
+
 public sealed interface BatchEvent {
     record RunStarted(int runIndex, int totalRuns, String drivePath, String driveModel, BenchmarkProfile profile) implements BatchEvent {}
     record RunProgress(int runIndex, int percent) implements BatchEvent {}

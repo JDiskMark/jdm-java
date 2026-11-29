@@ -4,8 +4,8 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import java.util.List;
 import jdiskmark.App.IoEngine;
 import jdiskmark.App.SectorAlignment;
-import jdiskmark.Benchmark.BenchmarkType;
-import jdiskmark.Benchmark.BlockSequence;
+import org.metricus.jdm.model.Benchmark.BenchmarkType;
+import org.metricus.jdm.model.Benchmark.BlockSequence;
 
 /**
  * A named, pre-defined set of configuration parameters for a benchmark run.

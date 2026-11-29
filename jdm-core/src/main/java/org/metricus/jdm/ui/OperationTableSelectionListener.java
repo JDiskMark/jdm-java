@@ -5,8 +5,8 @@ import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
 import jdiskmark.App;
-import jdiskmark.Benchmark;
-import jdiskmark.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
+import org.metricus.jdm.model.BenchmarkOperation;
 import jdiskmark.Gui;
 import static jdiskmark.BenchmarkPanel.START_TIME_COLUMN;
 

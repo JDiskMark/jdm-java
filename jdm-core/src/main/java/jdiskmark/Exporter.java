@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.Benchmark;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -131,14 +132,14 @@ public class Exporter {
             writer.write("# JDiskMark " + App.VERSION + " Benchmark Summary\n");
             writer.write("# ---------------------------\n");
             writer.write("# Date: " + benchmark.getStartTimeString() + "\n");
-            writer.write("# Model: " + benchmark.driveInfo.driveModel + "\n");
-            writer.write("# Profile: " + benchmark.config.profile + "\n");
-            writer.write("# Type: " + benchmark.config.benchmarkType + "\n");
-            writer.write("# Threads: " + benchmark.config.numThreads + "\n");
-            writer.write("# Order: " + benchmark.config.blockOrder + "\n");
-            writer.write("# Blocks: " + benchmark.config.numBlocks + "\n");
-            writer.write("# BlockSize: " + benchmark.config.blockSize + "\n");
-            writer.write("# Samples: " + benchmark.config.numSamples + "\n");
+            writer.write("# Model: " + benchmark.getDriveInfo().getDriveModel() + "\n");
+            writer.write("# Profile: " + benchmark.getConfig().getProfile() + "\n");
+            writer.write("# Type: " + benchmark.getConfig().getBenchmarkType() + "\n");
+            writer.write("# Threads: " + benchmark.getConfig().getNumThreads() + "\n");
+            writer.write("# Order: " + benchmark.getConfig().getBlockOrder() + "\n");
+            writer.write("# Blocks: " + benchmark.getConfig().getNumBlocks() + "\n");
+            writer.write("# BlockSize: " + benchmark.getConfig().getBlockSize() + "\n");
+            writer.write("# Samples: " + benchmark.getConfig().getNumSamples() + "\n");
             
             // Operation Results Summary
             for (var op : benchmark.getOperations()) {
@@ -227,7 +228,7 @@ public class Exporter {
         }
 
         // 2. Generate default filename w timestamped sanitized model number
-        String rawModel = benchmark.driveInfo.driveModel;
+        String rawModel = benchmark.getDriveInfo().getDriveModel();
         if (rawModel == null || rawModel.isBlank()) rawModel = "unknown";
         String sanitizedModel = rawModel.trim()
                                 .replaceAll("\\s+", ".")

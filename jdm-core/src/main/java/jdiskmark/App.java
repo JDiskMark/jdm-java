@@ -1,5 +1,8 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BenchmarkConfig;
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.cli.BenchmarkCallable;
 import org.metricus.jdm.cli.Cli;
 import static jdiskmark.DriveChecker.validateTargetDirectory;
@@ -33,8 +36,8 @@ import picocli.CommandLine;
 
 import jdiskmark.App.IoEngine;
 import jdiskmark.App.SectorAlignment;
-import jdiskmark.Benchmark.BenchmarkType;
-import jdiskmark.Benchmark.BlockSequence;
+import org.metricus.jdm.model.Benchmark.BenchmarkType;
+import org.metricus.jdm.model.Benchmark.BlockSequence;
 
 import org.metricus.jdm.os.UtilsMac;
 import org.metricus.jdm.os.UtilsLinux;

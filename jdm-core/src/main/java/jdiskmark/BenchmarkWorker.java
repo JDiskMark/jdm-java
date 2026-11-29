@@ -1,5 +1,8 @@
 package jdiskmark;
 // constants
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
+import org.metricus.jdm.model.EM;
 import org.metricus.jdm.util.Util;
 import static jdiskmark.Sample.Type.READ;
 import static jdiskmark.Sample.Type.WRITE;
@@ -227,18 +230,18 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
             // Build a concise result line covering whichever operations ran.
             StringBuilder result = new StringBuilder("Benchmark completed");
             for (BenchmarkOperation op : benchmark.getOperations()) {
-                switch (op.ioMode) {
+                switch (op.getIoMode()) {
                     case WRITE -> result.append(String.format(
                             " | Write avg=%.2f max=%.2f min=%.2f MB/s  IOPS=%d",
-                            op.bwAvg, op.bwMax, op.bwMin, op.iops));
+                            op.getBandwidth(), op.getMax(), op.getMin(), op.getIops()));
                     case READ -> result.append(String.format(
                             " | Read avg=%.2f max=%.2f min=%.2f MB/s  IOPS=%d",
-                            op.bwAvg, op.bwMax, op.bwMin, op.iops));
+                            op.getBandwidth(), op.getMax(), op.getMin(), op.getIops()));
                 }
             }
             // Elapsed time
-            if (benchmark.startTime != null && benchmark.endTime != null) {
-                long elapsedSec = java.time.Duration.between(benchmark.startTime, benchmark.endTime).getSeconds();
+            if (benchmark.getStartTime() != null && benchmark.getEndTime() != null) {
+                long elapsedSec = java.time.Duration.between(benchmark.getStartTime(), benchmark.getEndTime()).getSeconds();
                 result.append(String.format(" | duration=%ds", elapsedSec));
             }
             completedMsg = result.toString();

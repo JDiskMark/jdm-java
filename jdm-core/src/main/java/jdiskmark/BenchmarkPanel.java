@@ -1,5 +1,7 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.ui.CenterTableCellRenderer;
 import org.metricus.jdm.ui.OperationTableSelectionListener;
 import java.awt.event.ComponentAdapter;
@@ -139,10 +141,10 @@ public class BenchmarkPanel extends javax.swing.JPanel {
                         run.getDriveInfo().getDriveModel(),
                         run.getConfig().getProfile(),
                         o.getModeDisplay(),
-                        o.blockOrder,
-                        o.numSamples,
+                        o.getBlockOrder(),
+                        o.getNumSamples(),
                         o.getBlocksDisplay(),
-                        o.numThreads,
+                        o.getNumThreads(),
                         o.getStartTimeString(),
                         o.getDuration(),
                         o.getAccTimeDisplay(),

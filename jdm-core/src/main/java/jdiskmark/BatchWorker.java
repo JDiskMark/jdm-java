@@ -1,5 +1,8 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
+import org.metricus.jdm.model.EM;
 import org.metricus.jdm.util.Util;
 import static jdiskmark.App.msg;
 

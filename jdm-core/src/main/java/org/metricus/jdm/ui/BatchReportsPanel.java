@@ -14,7 +14,7 @@ import javax.swing.JTable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-import jdiskmark.Benchmark;
+import org.metricus.jdm.model.Benchmark;
 import jdiskmark.Gui;
 
 

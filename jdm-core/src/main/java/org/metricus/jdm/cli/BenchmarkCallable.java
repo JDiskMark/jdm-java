@@ -7,10 +7,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import jdiskmark.App;
-import jdiskmark.Benchmark;
+import org.metricus.jdm.model.Benchmark;
 import jdiskmark.BenchmarkProfile;
 import jdiskmark.BenchmarkRunner;
-import jdiskmark.EM;
+import org.metricus.jdm.model.EM;
 import jdiskmark.Exporter;
 import jdiskmark.Sample;
 import static jdiskmark.App.msg;

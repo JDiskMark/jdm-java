@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -36,6 +36,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import jdiskmark.App;
+import jdiskmark.LocalDateTimeAttributeConverter;
+import jdiskmark.RenderFrequencyMode;
+import jdiskmark.Smart;
 
 import org.metricus.jdm.util.Util;
 import org.metricus.jdm.os.UtilOs;
@@ -248,7 +252,7 @@ public class Benchmark implements Serializable {
         sb.append("-------------------------------------------\n");
         sb.append("JDiskMark Benchmark Results (v").append(App.VERSION).append(")\n");
         sb.append("-------------------------------------------\n");
-        sb.append("Profile: ").append(config.profile.name).append("\n");
+        sb.append("Profile: ").append(config.getProfile().getName()).append("\n");
         sb.append("Benchmark: ").append(config.benchmarkType).append("\n");
         sb.append("Drive: ").append(App.getDriveModel()).append("\n");
         sb.append("Capacity: ").append(App.getDriveCapacity()).append("\n");

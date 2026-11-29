@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
@@ -25,8 +25,17 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import jdiskmark.Benchmark.BlockSequence;
-import jdiskmark.Benchmark.IOMode;
+
+import jdiskmark.App;
+import jdiskmark.GcRetriedSamplesConverter;
+import jdiskmark.LocalDateTimeAttributeConverter;
+import jdiskmark.RoundingSerializer;
+import jdiskmark.Sample;
+import jdiskmark.SampleAttributeConverter;
+
+import org.metricus.jdm.model.Benchmark.BlockSequence;
+import org.metricus.jdm.model.Benchmark.IOMode;
+
 
 /**
  * A read or write benchmark
@@ -79,6 +88,7 @@ public class BenchmarkOperation implements Serializable {
     public long getTxSize() { return txSize; }
     @Column
     int numThreads = 1;
+    public int getNumThreads() { return numThreads; }
     // NEW: whether write-sync was enabled for this run (only meaningful for WRITE; may be null for READ)
     @Column
     Boolean writeSyncEnabled;
@@ -104,8 +114,12 @@ public class BenchmarkOperation implements Serializable {
     double bwAvg = 0;
     @Column
     double bwMax = 0;
+    public double getMax() { return bwMax; }
+    public void setMax(double max) { bwMax = max; }
     @Column
     double bwMin = 0;
+    public double getMin() { return bwMin; }
+    public void setMin(double min) { bwMin = min; }
     @Column
     double accAvg = 0;
     @Column
@@ -140,6 +154,21 @@ public class BenchmarkOperation implements Serializable {
     }
     
     public BenchmarkOperation() {
+        startTime = LocalDateTime.now();
+    }
+    
+    public BenchmarkOperation(IOMode mode, BenchmarkConfig config) {
+        ioMode = mode;
+        blockOrder = config.blockOrder;
+        numSamples = config.numSamples;
+        numBlocks = config.numBlocks;
+        blockSize = config.blockSize;
+        txSize = config.txSize;
+        numThreads = config.numThreads;
+        status = BenchmarkOperation.Status.COMPLETED;
+        if (ioMode == IOMode.WRITE) {
+            writeSyncEnabled = config.getWriteSyncEnabled();
+        }
         startTime = LocalDateTime.now();
     }
     
@@ -253,6 +282,19 @@ public class BenchmarkOperation implements Serializable {
     
     public long getIops() { return iops; }
     public void setIops(long iops) { this.iops = iops; }
+    
+    public void recordEndTime() { endTime = LocalDateTime.now(); }
+    
+    public void recordFailedOp(IOMode mode, FailReason reason) {
+        status = BenchmarkOperation.Status.FAILED;
+        failReason = reason;
+        bwAvg = -1;
+        bwMax = -1;
+        bwMin = -1;
+        accAvg = -1;
+        iops = -1;
+        endTime = LocalDateTime.now();
+    }
     
     // utility methods for collection
     

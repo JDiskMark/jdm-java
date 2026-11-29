@@ -1,5 +1,9 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.SmartSnapshot;
+import org.metricus.jdm.model.BenchmarkConfig;
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.ui.BatchReportsPanel;
 import org.metricus.jdm.ui.BatchPanel;
 import org.metricus.jdm.ui.BenchmarkControlPanel;
@@ -55,9 +59,9 @@ import org.jfree.chart.ui.HorizontalAlignment;
 import org.jfree.chart.ui.RectangleEdge;
 import org.jfree.chart.ui.RectangleInsets;
 
-import jdiskmark.Benchmark.IOMode;
-import static jdiskmark.Benchmark.IOMode.READ;
-import static jdiskmark.Benchmark.IOMode.WRITE;
+import org.metricus.jdm.model.Benchmark.IOMode;
+import static org.metricus.jdm.model.Benchmark.IOMode.READ;
+import static org.metricus.jdm.model.Benchmark.IOMode.WRITE;
 import org.metricus.jdm.os.UtilOs;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsMac;
@@ -285,8 +289,8 @@ public final class Gui {
      * @param benchmark the benchmark loaded
      */
     public static void logBenchmarkLoaded(Benchmark benchmark) {
-        if (benchmark == null || benchmark.startTime == null) return;
-        App.msg("Loaded " + benchmark.getDriveInfo().driveModel
+        if (benchmark == null || benchmark.getStartTime() == null) return;
+        App.msg("Loaded " + benchmark.getDriveInfo().getDriveModel()
                 + " benchmark from " + benchmark.getStartTimeString());
     }
     
@@ -1314,17 +1318,17 @@ public final class Gui {
         if (directIoLabel == null) return; // badges not created yet
         refreshCacheDropNotice();
         String directAuto = activeAutoReason(directIoAutoReason, directIoAutoValue, App.directEnable);
-        BenchmarkConfig lr = (App.benchmark != null) ? App.benchmark.config : null;
+        BenchmarkConfig lr = (App.benchmark != null) ? App.benchmark.getConfig() : null;
         if (lr == null) { // no completed run to compare; only auto marks apply
             setBadgeStaleReturn(directIoLabel, false, directAuto);
             return;
         }
         boolean anyStale = false;
-        anyStale |= setBadgeStaleReturn(directIoLabel,   App.directEnable    != Boolean.TRUE.equals(lr.directIoEnabled), directAuto);
-        anyStale |= setBadgeStaleReturn(writeSyncLabel,  App.writeSyncEnable != Boolean.TRUE.equals(lr.writeSyncEnabled));
-        anyStale |= setBadgeStaleReturn(sectorLabel,     App.sectorAlignment != lr.sectorAlignment);
-        anyStale |= setBadgeStaleReturn(ioEngineLabel,   App.ioEngine        != lr.ioEngine);
-        anyStale |= setBadgeStaleReturn(multiFileLabel,  App.multiFile       != Boolean.TRUE.equals(lr.multiFileEnabled));
+        anyStale |= setBadgeStaleReturn(directIoLabel,   App.directEnable    != Boolean.TRUE.equals(lr.getDirectIoEnabled()), directAuto);
+        anyStale |= setBadgeStaleReturn(writeSyncLabel,  App.writeSyncEnable != Boolean.TRUE.equals(lr.getWriteSyncEnabled()));
+        anyStale |= setBadgeStaleReturn(sectorLabel,     App.sectorAlignment != lr.getSectorAlignment());
+        anyStale |= setBadgeStaleReturn(ioEngineLabel,   App.ioEngine        != lr.getIoEngine());
+        anyStale |= setBadgeStaleReturn(multiFileLabel,  App.multiFile       != Boolean.TRUE.equals(lr.getMultiFileEnabled()));
         anyStale |= setBadgeStaleReturn(renderModeLabel, App.rmOption        != App.benchmark.getRenderMode());
         setChartModifiedIndicator(anyStale);
         // sync control-panel row highlights too
@@ -1361,12 +1365,12 @@ public final class Gui {
      */
     public static boolean isAnyBadgeStale() {
         if (App.benchmark == null) return false;
-        BenchmarkConfig lr = App.benchmark.config;
-        return App.directEnable    != Boolean.TRUE.equals(lr.directIoEnabled)
-            || App.writeSyncEnable != Boolean.TRUE.equals(lr.writeSyncEnabled)
-            || App.sectorAlignment != lr.sectorAlignment
-            || App.ioEngine        != lr.ioEngine
-            || App.multiFile       != Boolean.TRUE.equals(lr.multiFileEnabled)
+        BenchmarkConfig lr = App.benchmark.getConfig();
+        return App.directEnable    != Boolean.TRUE.equals(lr.getDirectIoEnabled())
+            || App.writeSyncEnable != Boolean.TRUE.equals(lr.getWriteSyncEnabled())
+            || App.sectorAlignment != lr.getSectorAlignment()
+            || App.ioEngine        != lr.getIoEngine()
+            || App.multiFile       != Boolean.TRUE.equals(lr.getMultiFileEnabled())
             || App.rmOption        != App.benchmark.getRenderMode();
     }
 
@@ -1521,8 +1525,8 @@ public final class Gui {
 
     // update for a specific benchmark
     public static void updateLegendAndAxis(Benchmark b) {
-        boolean hasWrite = b.config.hasWriteOperation();
-        boolean hasRead = b.config.hasReadOperation();
+        boolean hasWrite = b.getConfig().hasWriteOperation();
+        boolean hasRead = b.getConfig().hasReadOperation();
         bwRenderer.setSeriesVisibleInLegend(0, hasWrite);
         bwRenderer.setSeriesVisibleInLegend(1, hasWrite);
         bwRenderer.setSeriesVisibleInLegend(2, hasWrite && showMaxMin);
@@ -1548,8 +1552,8 @@ public final class Gui {
     
     // update for a specific operation
     public static void updateLegendAndAxis(BenchmarkOperation o) {
-        boolean isWriteTest = o.ioMode == IOMode.WRITE;
-        boolean isReadTest = o.ioMode == IOMode.READ;
+        boolean isWriteTest = o.getIoMode() == IOMode.WRITE;
+        boolean isReadTest = o.getIoMode() == IOMode.READ;
         bwRenderer.setSeriesVisibleInLegend(0, isWriteTest);
         bwRenderer.setSeriesVisibleInLegend(1, isWriteTest);
         bwRenderer.setSeriesVisibleInLegend(2, isWriteTest && showMaxMin);
@@ -2102,19 +2106,19 @@ public final class Gui {
         updateLegendAndAxis(benchmark);
         
         // benchmark data
-        App.benchmarkType = benchmark.config.benchmarkType;
-        App.numOfBlocks = benchmark.config.numBlocks;
-        App.numOfSamples = benchmark.config.numSamples;
-        App.blockSizeKb = (int)(benchmark.config.blockSize / App.KILOBYTE);
-        App.blockSequence = benchmark.config.blockOrder;
-        App.numOfThreads = benchmark.config.numThreads;
-        App.activeProfile = benchmark.config.profile;
+        App.benchmarkType = benchmark.getConfig().getBenchmarkType();
+        App.numOfBlocks = benchmark.getConfig().getNumBlocks();
+        App.numOfSamples = benchmark.getConfig().getNumSamples();
+        App.blockSizeKb = (int)(benchmark.getConfig().getBlockSize() / App.KILOBYTE);
+        App.blockSequence = benchmark.getConfig().getBlockOrder();
+        App.numOfThreads = benchmark.getConfig().getNumThreads();
+        App.activeProfile = benchmark.getConfig().getProfile();
         // IO engine / options settings (mirrors what the badges already display)
-        if (benchmark.config.ioEngine != null) App.ioEngine = benchmark.config.ioEngine;
-        if (benchmark.config.sectorAlignment != null) App.sectorAlignment = benchmark.config.sectorAlignment;
-        if (benchmark.config.writeSyncEnabled != null) App.writeSyncEnable = Boolean.TRUE.equals(benchmark.config.writeSyncEnabled);
-        if (benchmark.config.directIoEnabled != null) App.directEnable = Boolean.TRUE.equals(benchmark.config.directIoEnabled);
-        if (benchmark.config.multiFileEnabled != null) App.multiFile = Boolean.TRUE.equals(benchmark.config.multiFileEnabled);
+        if (benchmark.getConfig().getIoEngine() != null) App.ioEngine = benchmark.getConfig().getIoEngine();
+        if (benchmark.getConfig().getSectorAlignment() != null) App.sectorAlignment = benchmark.getConfig().getSectorAlignment();
+        if (benchmark.getConfig().getWriteSyncEnabled() != null) App.writeSyncEnable = Boolean.TRUE.equals(benchmark.getConfig().getWriteSyncEnabled());
+        if (benchmark.getConfig().getDirectIoEnabled() != null) App.directEnable = Boolean.TRUE.equals(benchmark.getConfig().getDirectIoEnabled());
+        if (benchmark.getConfig().getMultiFileEnabled() != null) App.multiFile = Boolean.TRUE.equals(benchmark.getConfig().getMultiFileEnabled());
         // render mode is stored on the Benchmark itself, not in BenchmarkConfig
         App.rmOption = benchmark.getRenderMode();
         mainFrame.syncFromModel();
@@ -2125,36 +2129,36 @@ public final class Gui {
         // clear any stale highlights — the newly loaded benchmark IS the current baseline
         clearAllStaleHighlights();
         // override badges with the values recorded at run time (— if absent in older records)
-        refreshChartBadges(benchmark.config.directIoEnabled, benchmark.config.writeSyncEnabled,
-                           benchmark.config.sectorAlignment, benchmark.getRenderMode(),
-                           benchmark.config.ioEngine, benchmark.config.multiFileEnabled);
+        refreshChartBadges(benchmark.getConfig().getDirectIoEnabled(), benchmark.getConfig().getWriteSyncEnabled(),
+                           benchmark.getConfig().getSectorAlignment(), benchmark.getRenderMode(),
+                           benchmark.getConfig().getIoEngine(), benchmark.getConfig().getMultiFileEnabled());
         runOnEdt(Gui::applyBadgeHighlights);
         
         // operation data
-        for (BenchmarkOperation operation : benchmark.operations) {
+        for (BenchmarkOperation operation : benchmark.getOperations()) {
             
             ArrayList<Sample> samples = operation.getSamples();
             for (Sample s : samples) {
-                switch (operation.ioMode) {
+                switch (operation.getIoMode()) {
                     case READ -> addReadSample(s);
                     case WRITE -> addWriteSample(s);
                 }
             }
-            switch (operation.ioMode) {
+            switch (operation.getIoMode()) {
                 case READ -> {
-                    App.rAvg = operation.bwAvg;
-                    App.rMax = operation.bwMax;
-                    App.rMin = operation.bwMin;
-                    App.rAcc = operation.accAvg;
-                    App.rIops = operation.iops;
+                    App.rAvg = operation.getBandwidth();
+                    App.rMax = operation.getMax();
+                    App.rMin = operation.getMin();
+                    App.rAcc = operation.getLatency();
+                    App.rIops = operation.getIops();
                     controlPanel.refreshReadMetrics();                
                 }
                 case WRITE -> {
-                    App.wAvg = operation.bwAvg;
-                    App.wMax = operation.bwMax;
-                    App.wMin = operation.bwMin;
-                    App.wAcc = operation.accAvg;
-                    App.wIops = operation.iops;
+                    App.wAvg = operation.getBandwidth();
+                    App.wMax = operation.getMax();
+                    App.wMin = operation.getMin();
+                    App.wAcc = operation.getLatency();
+                    App.wIops = operation.getIops();
                     controlPanel.refreshWriteMetrics();
                 }
             }
@@ -2169,23 +2173,23 @@ public final class Gui {
         setDisplayedBenchmarkTitle(benchmark);
         ArrayList<Sample> samples = operation.getSamples();
         for (Sample s : samples) {
-            switch (operation.ioMode) {
+            switch (operation.getIoMode()) {
                 case READ -> addReadSample(s);
                 case WRITE -> addWriteSample(s);
             }
         }
-        App.benchmarkType = benchmark.config.benchmarkType;
-        App.numOfBlocks = operation.numBlocks;
-        App.numOfSamples = operation.numSamples;
-        App.blockSizeKb = (int)(operation.blockSize / App.KILOBYTE);
-        App.blockSequence = operation.blockOrder;
-        App.numOfThreads = operation.numThreads;
+        App.benchmarkType = benchmark.getConfig().getBenchmarkType();
+        App.numOfBlocks = operation.getNumBlocks();
+        App.numOfSamples = operation.getNumSamples();
+        App.blockSizeKb = (int)(operation.getBlockSize() / App.KILOBYTE);
+        App.blockSequence = operation.getBlockOrder();
+        App.numOfThreads = operation.getNumThreads();
         // IO engine / options settings (mirrors what the badges already display)
-        if (benchmark.config.ioEngine != null) App.ioEngine = benchmark.config.ioEngine;
-        if (benchmark.config.sectorAlignment != null) App.sectorAlignment = benchmark.config.sectorAlignment;
-        if (benchmark.config.writeSyncEnabled != null) App.writeSyncEnable = Boolean.TRUE.equals(benchmark.config.writeSyncEnabled);
-        if (benchmark.config.directIoEnabled != null) App.directEnable = Boolean.TRUE.equals(benchmark.config.directIoEnabled);
-        if (benchmark.config.multiFileEnabled != null) App.multiFile = Boolean.TRUE.equals(benchmark.config.multiFileEnabled);
+        if (benchmark.getConfig().getIoEngine() != null) App.ioEngine = benchmark.getConfig().getIoEngine();
+        if (benchmark.getConfig().getSectorAlignment() != null) App.sectorAlignment = benchmark.getConfig().getSectorAlignment();
+        if (benchmark.getConfig().getWriteSyncEnabled() != null) App.writeSyncEnable = Boolean.TRUE.equals(benchmark.getConfig().getWriteSyncEnabled());
+        if (benchmark.getConfig().getDirectIoEnabled() != null) App.directEnable = Boolean.TRUE.equals(benchmark.getConfig().getDirectIoEnabled());
+        if (benchmark.getConfig().getMultiFileEnabled() != null) App.multiFile = Boolean.TRUE.equals(benchmark.getConfig().getMultiFileEnabled());
         // render mode is stored on the Benchmark itself, not in BenchmarkConfig
         App.rmOption = benchmark.getRenderMode();
         mainFrame.syncFromModel();
@@ -2196,25 +2200,25 @@ public final class Gui {
         // clear any stale highlights — the newly loaded benchmark IS the current baseline
         clearAllStaleHighlights();
         // override badges with the values recorded at run time (— if absent in older records)
-        refreshChartBadges(benchmark.config.directIoEnabled, benchmark.config.writeSyncEnabled,
-                           benchmark.config.sectorAlignment, benchmark.getRenderMode(),
-                           benchmark.config.ioEngine, benchmark.config.multiFileEnabled);
+        refreshChartBadges(benchmark.getConfig().getDirectIoEnabled(), benchmark.getConfig().getWriteSyncEnabled(),
+                           benchmark.getConfig().getSectorAlignment(), benchmark.getRenderMode(),
+                           benchmark.getConfig().getIoEngine(), benchmark.getConfig().getMultiFileEnabled());
         runOnEdt(Gui::applyBadgeHighlights);
-        switch (operation.ioMode) {
+        switch (operation.getIoMode()) {
             case READ -> {
-                App.rAvg = operation.bwAvg;
-                App.rMax = operation.bwMax;
-                App.rMin = operation.bwMin;
-                App.rAcc = operation.accAvg;
-                App.rIops = operation.iops;
+                App.rAvg = operation.getBandwidth();
+                App.rMax = operation.getMax();
+                App.rMin = operation.getMin();
+                App.rAcc = operation.getLatency();
+                App.rIops = operation.getIops();
                 controlPanel.refreshReadMetrics();                
             }
             case WRITE -> {
-                App.wAvg = operation.bwAvg;
-                App.wMax = operation.bwMax;
-                App.wMin = operation.bwMin;
-                App.wAcc = operation.accAvg;
-                App.wIops = operation.iops;
+                App.wAvg = operation.getBandwidth();
+                App.wMax = operation.getMax();
+                App.wMin = operation.getMin();
+                App.wAcc = operation.getLatency();
+                App.wIops = operation.getIops();
                 controlPanel.refreshWriteMetrics();
             }
         }

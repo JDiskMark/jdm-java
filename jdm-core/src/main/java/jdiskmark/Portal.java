@@ -1,5 +1,7 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.SmartSnapshot;
+import org.metricus.jdm.model.Benchmark;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;

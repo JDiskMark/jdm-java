@@ -1,5 +1,8 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.BenchmarkConfig;
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
 import java.io.File;
 import java.io.IOException;
 import java.util.logging.Level;
@@ -31,10 +34,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
 
 import jdiskmark.App.IoEngine;
-import jdiskmark.Benchmark.IOMode;
+import org.metricus.jdm.model.Benchmark.IOMode;
 import static jdiskmark.GcDetector.MAX_GC_RETRIES;
-import static jdiskmark.Benchmark.IOMode.READ;
-import static jdiskmark.Benchmark.IOMode.WRITE;
+import static org.metricus.jdm.model.Benchmark.IOMode.READ;
+import static org.metricus.jdm.model.Benchmark.IOMode.WRITE;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsWin;
 import org.metricus.jdm.util.LockedTestData;
@@ -136,13 +139,13 @@ public class BenchmarkRunner {
 
     public Benchmark execute() throws Exception {
         checkDirectIoLock();
-        long blocksPerPhase = (long) config.numBlocks * config.numSamples;
+        long blocksPerPhase = (long) config.getNumBlocks() * config.getNumSamples();
 
         long wUnitsTotal = config.hasWriteOperation() ? blocksPerPhase : 0L;
         long rUnitsTotal = config.hasReadOperation() ? blocksPerPhase : 0L;
 
         // #132 Handle the Read-Preparation phase for Read-Only benchmarks
-        if (config.benchmarkType == Benchmark.BenchmarkType.READ) {
+        if (config.getBenchmarkType() == Benchmark.BenchmarkType.READ) {
             // We set wUnitsTotal to blocksPerPhase because prepareRead() 
             // calls updateWriteProgress()
             wUnitsTotal = blocksPerPhase;
@@ -151,14 +154,14 @@ public class BenchmarkRunner {
         // Final total units for the progress bar denominator
         unitsTotal = wUnitsTotal + rUnitsTotal;
         
-        blockSize = config.blockSize;
+        blockSize = config.getBlockSize();
         effectiveAlignment = resolveAlignment(config);
         
         // incompressible data so compressing filesystems (btrfs, zfs, ntfs) do not inflate results
         blockArr = new byte[(int)blockSize];
         ThreadLocalRandom.current().nextBytes(blockArr);
 
-        File configDir = new File(config.testDir);
+        File configDir = new File(config.getTestDir());
         String partitionId = Util.getPartitionId(configDir.toPath());
         DiskUsageInfo usageInfo = Util.getDiskUsage(configDir.getAbsolutePath());
         String driveInterface = Util.getDriveInterface(configDir);
@@ -187,12 +190,12 @@ public class BenchmarkRunner {
         }
 
         int startingSample = App.nextSampleNumber;
-        int endingSample = App.nextSampleNumber + config.numSamples;
+        int endingSample = App.nextSampleNumber + config.getNumSamples();
         firstSample = startingSample;
         planSingleFileSplit();
-        int[][] tRanges = divideIntoRanges(startingSample, endingSample, config.numThreads);
+        int[][] tRanges = divideIntoRanges(startingSample, endingSample, config.getNumThreads());
 
-        if (config.gcHintsEnabled && !listener.isCancelled()) {
+        if (config.getGcHintsEnabled() && !listener.isCancelled()) {
             GcDetector.triggerAndWait(); // Initial cleanup
         }
         
@@ -245,7 +248,7 @@ public class BenchmarkRunner {
         
         benchmark.recordStartTime();
         
-        if (config.ioEngine == IoEngine.MODERN && !Boolean.TRUE.equals(config.getDirectIoEnabled())
+        if (config.getIoEngine() == IoEngine.MODERN && !Boolean.TRUE.equals(config.getDirectIoEnabled())
                 && !directDisabled.get()) {
             String msg = "Direct I/O is off before this run starts: it was turned off in the settings "
                     + "(Options menu, saved settings or a loaded benchmark), or dropped in an earlier run. "
@@ -253,7 +256,7 @@ public class BenchmarkRunner {
             logger.info(msg);
             App.msg(msg);
         }        
-        if (config.ioEngine == IoEngine.LEGACY && Boolean.TRUE.equals(config.getDirectIoEnabled())) {
+        if (config.getIoEngine() == IoEngine.LEGACY && Boolean.TRUE.equals(config.getDirectIoEnabled())) {
             disableDirectIo("Direct I/O is not supported by the legacy IO engine");
         }
         
@@ -283,7 +286,7 @@ public class BenchmarkRunner {
         }
         
         // If we are doing both, clear the heap between them
-        if (readAllowed && config.gcHintsEnabled && !listener.isCancelled() && 
+        if (readAllowed && config.getGcHintsEnabled() && !listener.isCancelled() && 
                 config.hasWriteOperation() && config.hasReadOperation()) {
             GcDetector.triggerAndWait();
         }
@@ -305,7 +308,7 @@ public class BenchmarkRunner {
         benchmark.recordEndTime();
         logDirectDisabledSummary();
         
-        if (config.gcHintsEnabled) { System.gc(); } // clear heap no wait
+        if (config.getGcHintsEnabled()) { System.gc(); } // clear heap no wait
         
         return benchmark;
     }
@@ -410,11 +413,11 @@ public class BenchmarkRunner {
      * @throws CancellationException when the benchmark should not run
      */
     private void checkDirectIoLock() {
-        if (!App.isWindows() || config.ioEngine != IoEngine.MODERN
+        if (!App.isWindows() || config.getIoEngine() != IoEngine.MODERN
                 || !Boolean.TRUE.equals(config.getDirectIoEnabled())) {
             return;
         }
-        Path testDir = Path.of(config.testDir).toAbsolutePath();
+        Path testDir = Path.of(config.getTestDir()).toAbsolutePath();
         // the drive location, also when the test folder is jdm-data/run-N (#268)
         Path location = LockedTestData.locationOf(testDir);
         DirectProbeKey probeKey = directProbeKey(location);
@@ -468,12 +471,12 @@ public class BenchmarkRunner {
     private void planSingleFileSplit() {
         samplesPerFile = 0;
         if (App.multiFile) return;
-        String fsType = fileSystemType(Path.of(config.testDir).toAbsolutePath());
+        String fsType = fileSystemType(Path.of(config.getTestDir()).toAbsolutePath());
         long maxBytes = DriveChecker.maxFileBytes(fsType);
-        int perFile = samplesPerFile((long) config.numBlocks * blockSize, config.numSamples, maxBytes);
+        int perFile = samplesPerFile((long) config.getNumBlocks() * blockSize, config.getNumSamples(), maxBytes);
         if (perFile == 0) return;
         samplesPerFile = perFile;
-        int files = (config.numSamples + perFile - 1) / perFile;
+        int files = (config.getNumSamples() + perFile - 1) / perFile;
         String msg = fsType + " limits files to 4 GiB, so the single-file test data is split into "
                 + files + " files of up to " + perFile + " samples.";
         logger.info(msg);
@@ -545,7 +548,7 @@ public class BenchmarkRunner {
      */
     boolean flushWriteSamples() {
         boolean flush = !Boolean.TRUE.equals(config.getDirectIoEnabled())
-                && !Boolean.TRUE.equals(config.writeSyncEnabled);
+                && !Boolean.TRUE.equals(config.getWriteSyncEnabled());
         if (flush && flushNoted.compareAndSet(false, true)) {
             String msg = "Direct I/O and Write Sync are off. Each write sample is flushed to the drive.";
             logger.info(msg);
@@ -575,36 +578,29 @@ public class BenchmarkRunner {
 
     private void recordFailedOp(Benchmark b, IOMode mode, BenchmarkOperation.FailReason reason) {
         BenchmarkOperation op = createOp(b, mode);
-        op.setStatus(BenchmarkOperation.Status.FAILED);
-        op.setFailReason(reason);
-        op.bwAvg = -1;
-        op.bwMax = -1;
-        op.bwMin = -1;
-        op.accAvg = -1;
-        op.iops = -1;
-        op.endTime = LocalDateTime.now();
+        op.recordFailedOp(mode, reason);
     }
 
     private void runOperation(Benchmark b, IOMode mode, int[][] ranges) throws Exception {
         BenchmarkOperation op = createOp(b, mode);
-        ExecutorService executor = Executors.newFixedThreadPool(config.numThreads);
+        ExecutorService executor = Executors.newFixedThreadPool(config.getNumThreads());
         List<Future<?>> futures = new ArrayList<>();
 
         // use action to avoid adding a field in sample object
-        final IOAction ioAction = switch (config.ioEngine) {
+        final IOAction ioAction = switch (config.getIoEngine()) {
             case LEGACY -> switch (mode) {
-                case WRITE -> (s) -> s.measureWriteLegacy(blockSize, config.numBlocks, blockArr, this);
-                case READ -> (s) -> s.measureReadLegacy(blockSize, config.numBlocks, blockArr, this);
+                case WRITE -> (s) -> s.measureWriteLegacy(blockSize, config.getNumBlocks(), blockArr, this);
+                case READ -> (s) -> s.measureReadLegacy(blockSize, config.getNumBlocks(), blockArr, this);
             };
             case MODERN -> switch (mode) {
-                case WRITE -> (s) -> s.measureWrite(blockSize, config.numBlocks, this);
-                case READ -> (s) -> s.measureRead(blockSize, config.numBlocks, this);
+                case WRITE -> (s) -> s.measureWrite(blockSize, config.getNumBlocks(), this);
+                case READ -> (s) -> s.measureRead(blockSize, config.getNumBlocks(), this);
             };
         };
         
         for (int[] range : ranges) {
             futures.add(executor.submit(() -> {
-                GcDetector gcDetector = config.gcRetryEnabled ? new GcDetector() : null;
+                GcDetector gcDetector = config.getGcRetryEnabled() ? new GcDetector() : null;
                 if (gcDetector != null) gcDetector.start();
                 try {
                     for (int s = range[0]; s < range[1] && !isStopping(); s++) {
@@ -622,14 +618,14 @@ public class BenchmarkRunner {
                             if (gcDetector != null && gcDetector.isGcDetected() && retries < MAX_GC_RETRIES) {
                                 retries++;
                                 synchronized (op) {
-                                    op.gcRetriedSamples.add(s);
+                                    op.getGcRetriedSamples().add(s);
                                 }
                                 logger.log(Level.INFO,
                                         "GC detected during {0} sample {1}, retrying ({2}/{3})",
                                         new Object[]{mode, s, retries, MAX_GC_RETRIES});
                                 App.msg("gc detected on sample " + s + " retrying...");
                                 // reset progress by num blocks per sample
-                                long resetUnits = (long)(config.numBlocks);
+                                long resetUnits = (long)(config.getNumBlocks());
                                 switch (mode) {
                                     case WRITE -> writeUnitsComplete.add(-resetUnits);
                                     case READ -> readUnitsComplete.add(-resetUnits);
@@ -643,10 +639,10 @@ public class BenchmarkRunner {
                         //TODO: review for putting into onSampleComplete
                         App.updateMetrics(sample);
                         // Update op-level cumulative stats
-                        op.bwMax = sample.cumMax;
-                        op.bwMin = sample.cumMin;
-                        op.bwAvg = sample.cumAvg;
-                        op.accAvg = sample.cumAccTimeMs;
+                        op.setMax(sample.cumMax);
+                        op.setMin(sample.cumMin);
+                        op.setBandwidth(sample.cumAvg);
+                        op.setLatency(sample.cumAccTimeMs);
                         op.add(sample);
 
                         listener.onSampleComplete(sample);
@@ -667,10 +663,10 @@ public class BenchmarkRunner {
             stopWorkers(executor);
             throw e;
         } finally {
-            op.endTime = LocalDateTime.now();
+            op.recordEndTime();
             op.setTotalOps(mode == IOMode.WRITE ? writeUnitsComplete.sum() : readUnitsComplete.sum());
-            if (op.ioMode == IOMode.WRITE) App.wIops = op.iops;
-            else App.rIops = op.iops;
+            if (op.getIoMode() == IOMode.WRITE) App.wIops = op.getIops();
+            else App.rIops = op.getIops();
         }
     }
     
@@ -784,19 +780,8 @@ public class BenchmarkRunner {
     
     // Helper methods for mapping metadata omitted for brevity...
     private BenchmarkOperation createOp(Benchmark b, IOMode mode) {
-        BenchmarkOperation op = new BenchmarkOperation();
+        BenchmarkOperation op = new BenchmarkOperation(mode, config);
         op.setBenchmark(b);
-        op.ioMode = mode;
-        op.blockOrder = config.blockOrder;
-        op.numSamples = config.numSamples;
-        op.numBlocks = config.numBlocks;
-        op.blockSize = config.blockSize;
-        op.txSize = config.txSize;
-        op.numThreads = config.numThreads;
-        op.setStatus(BenchmarkOperation.Status.COMPLETED);
-        if (mode == IOMode.WRITE) {
-            op.setWriteSyncEnabled(config.writeSyncEnabled);
-        }
         b.getOperations().add(op);
         return op;
     }
@@ -813,7 +798,7 @@ public class BenchmarkRunner {
             b.systemInfo.systemVendor = hardware.system().vendor();
             b.systemInfo.systemModel = hardware.system().model();
         }
-        b.systemInfo.os = App.os;
+        b.getSystemInfo().os = App.os;
         b.systemInfo.arch = App.arch;
         b.systemInfo.jdk = App.jdk;
         b.systemInfo.osLabel = App.osLabel;

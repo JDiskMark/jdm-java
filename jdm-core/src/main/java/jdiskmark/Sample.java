@@ -1,26 +1,21 @@
 package jdiskmark;
 
-// constants
-import org.metricus.jdm.util.Util;
 import com.fasterxml.jackson.annotation.JsonAlias;
-import static jdiskmark.App.MEGABYTE;
-import static jdiskmark.Benchmark.BlockSequence.RANDOM;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+
 // See https://github.com/JDiskMark/jdm-java/issues/190
 // on approaches to formally resolve
 import com.sun.nio.file.ExtendedOpenOption;
+
 import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.io.UncheckedIOException;
 import java.lang.foreign.Arena;
-import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
-import java.lang.foreign.ValueLayout;
 import java.nio.channels.FileChannel;
 import java.nio.file.OpenOption;
 import java.nio.file.StandardOpenOption;
@@ -29,6 +24,12 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import static jdiskmark.App.MEGABYTE;
+import static org.metricus.jdm.model.Benchmark.BlockSequence.RANDOM;
+import org.metricus.jdm.model.Benchmark;
+import org.metricus.jdm.util.Util;
+
 
 /**
  * A unit of IO measurement
@@ -134,11 +135,11 @@ public class Sample {
     @JsonIgnore
     public File getTestFile(BenchmarkRunner bRunner) {
         if (App.multiFile) {
-            return new File(bRunner.config.testDir + File.separator + "testdata" + sampleNum + ".jdm");
+            return new File(bRunner.config.getTestDir() + File.separator + "testdata" + sampleNum + ".jdm");
         }
         int part = bRunner.fileIndex(sampleNum);
         String name = (part == 0) ? "testdata.jdm" : "testdata.part" + part + ".jdm";
-        return new File(bRunner.config.testDir + File.separator + name);
+        return new File(bRunner.config.getTestDir() + File.separator + name);
     }
     
     /** Start of this sample's region; in single-file mode each sample has its own region. */
@@ -257,7 +258,7 @@ public class Sample {
                 MemorySegment.copy(MemorySegment.ofArray(bRunner.blockArr), 0, segment, 0, blockSize);
                 totalBytesWritten = 0;
                 // each block exactly once, so the whole region exists for later random reads
-                int[] writeOrder = (bRunner.config.blockOrder == RANDOM)
+                int[] writeOrder = (bRunner.config.getBlockOrder() == RANDOM)
                         ? Util.shuffledIndices(numOfBlocks) : null;
                 for (int b = 0; b < numOfBlocks; b++) {
                     if (bRunner.isStopping()) break;
@@ -377,7 +378,7 @@ private RuntimeException prepFailed(File testFile, Exception e) {
                 totalBytesRead = 0;
                 for (int b = 0; b < numOfBlocks; b++) {
                     if (bRunner.isStopping()) break;
-                    long blockIndex = (bRunner.config.blockOrder == RANDOM) ? Util.randInt(0, (int)(numOfBlocks - 1)) : b;
+                    long blockIndex = (bRunner.config.getBlockOrder() == RANDOM) ? Util.randInt(0, (int)(numOfBlocks - 1)) : b;
                     long byteOffset = base + blockIndex * blockSize;
                     int read = fc.read(segment.asByteBuffer(), byteOffset);
                     if (read < 0) {

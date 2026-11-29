@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jdiskmark.App.IoEngine;
 import jdiskmark.App.SectorAlignment;
+import jdiskmark.BenchmarkProfile;
 
 @Embeddable
 public class BenchmarkConfig {
@@ -31,6 +32,7 @@ public class BenchmarkConfig {
     @Column
     Benchmark.BlockSequence blockOrder;
     public Benchmark.BlockSequence getBlockOrder() { return blockOrder; }
+    public void setBlockOrder(Benchmark.BlockSequence order) { blockOrder = order; }
     
     @Column
     int numBlocks = 0;

@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;

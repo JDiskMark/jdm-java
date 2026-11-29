@@ -13,8 +13,8 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 import jdiskmark.App;
-import jdiskmark.Benchmark.BenchmarkType;
-import jdiskmark.Benchmark.BlockSequence;
+import org.metricus.jdm.model.Benchmark.BenchmarkType;
+import org.metricus.jdm.model.Benchmark.BlockSequence;
 import jdiskmark.App.IoEngine;
 import jdiskmark.BenchmarkProfile;
 import jdiskmark.BenchmarkRunner;

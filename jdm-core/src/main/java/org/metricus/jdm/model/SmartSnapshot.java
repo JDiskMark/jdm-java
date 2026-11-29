@@ -1,5 +1,6 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
+import org.metricus.jdm.model.EM;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -17,6 +18,10 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import jdiskmark.App;
+import jdiskmark.LocalDateTimeAttributeConverter;
+import jdiskmark.Portal;
+import jdiskmark.Smart;
 
 /**
  * A point-in-time snapshot of S.M.A.R.T. health data for one drive.
