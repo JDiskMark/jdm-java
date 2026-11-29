@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.util;
 
 import org.metricus.jdm.model.SmartSnapshot;
 import org.metricus.jdm.model.Benchmark;
@@ -14,6 +14,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import jdiskmark.App;
 
 public class Portal {
 

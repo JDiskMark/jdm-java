@@ -1,5 +1,6 @@
-package jdiskmark;
+package org.metricus.jdm.util;
 
+import org.metricus.jdm.util.Portal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;

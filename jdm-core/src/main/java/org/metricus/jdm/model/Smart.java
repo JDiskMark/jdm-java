@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import jdiskmark.App;
-import jdiskmark.SmartEscalation;
+import org.metricus.jdm.os.SmartEscalation;
 
 /**
  * Parses the JSON output of {@code smartctl --json -a /dev/&lt;device&gt;}.

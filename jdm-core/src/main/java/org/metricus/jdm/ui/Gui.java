@@ -44,10 +44,10 @@ import static javax.swing.SwingWorker.StateValue.STARTED;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import jdiskmark.App;
-import jdiskmark.BenchmarkRunner;
-import jdiskmark.Portal;
+import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.model.RenderFrequencyMode;
-import jdiskmark.SmartEscalation;
+import org.metricus.jdm.os.SmartEscalation;
 import org.jfree.chart.ChartMouseEvent;
 import org.jfree.chart.ChartMouseListener;
 import org.jfree.chart.ChartPanel;
@@ -1797,12 +1797,10 @@ public final class Gui {
 
     /**
      * Fetches fresh SMART data for the current drive in a background thread
-     * and populates the SMART panel when done. Triggers the pkexec password
-     * prompt on the very first call (or after the privileged shell dies).
-     *
-     * <p>Safe to call from the EDT; the privileged I/O runs off-thread.
+     * and populates the SMART panel when done.Triggers the pkexec password
+ prompt on the very first call (or after the privileged shell dies).<p>Safe to call from the EDT; the privileged I/O runs off-thread.
      * Called by the "Run SMART" button in {@link SmartPanel} and by
-     * {@link jdiskmark.BenchmarkRunner} when "Run SMART with Benchmark" is enabled.
+     * {@link org.metricus.jdm.core.BenchmarkRunner} when "Run SMART with Benchmark" is enabled.
      */
     static public void runSmart() {
         

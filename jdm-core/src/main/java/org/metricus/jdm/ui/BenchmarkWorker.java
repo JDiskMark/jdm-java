@@ -12,8 +12,8 @@ import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import jdiskmark.App;
-import jdiskmark.BenchmarkRunner;
-import jdiskmark.Portal;
+import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.model.RenderFrequencyMode;
 
 import static jdiskmark.App.msg;

@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.core;
 
 import org.metricus.jdm.model.DiskUsageInfo;
 import org.metricus.jdm.ui.Gui;
@@ -35,10 +35,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
+import jdiskmark.App;
 
 import jdiskmark.App.IoEngine;
+import jdiskmark.DriveChecker;
 import org.metricus.jdm.model.Benchmark.IOMode;
-import static jdiskmark.GcDetector.MAX_GC_RETRIES;
+import static org.metricus.jdm.core.GcDetector.MAX_GC_RETRIES;
 import static org.metricus.jdm.model.Benchmark.IOMode.READ;
 import static org.metricus.jdm.model.Benchmark.IOMode.WRITE;
 import org.metricus.jdm.model.BenchmarkDriveInfo;

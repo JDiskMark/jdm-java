@@ -1,5 +1,8 @@
 package jdiskmark;
 
+import org.metricus.jdm.util.Portal;
+import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.core.GcDetector;
 import org.metricus.jdm.model.DiskUsageInfo;
 import org.metricus.jdm.model.RenderFrequencyMode;
 import org.metricus.jdm.ui.Gui;

@@ -9,7 +9,7 @@ import java.util.logging.Logger;
 import jdiskmark.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkProfile;
-import jdiskmark.BenchmarkRunner;
+import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.model.EM;
 import jdiskmark.Exporter;
 import org.metricus.jdm.model.Sample;

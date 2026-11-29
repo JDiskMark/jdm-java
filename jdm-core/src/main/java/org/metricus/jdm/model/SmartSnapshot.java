@@ -20,7 +20,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import jdiskmark.App;
-import jdiskmark.Portal;
+import org.metricus.jdm.util.Portal;
 
 /**
  * A point-in-time snapshot of S.M.A.R.T. health data for one drive.

@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.core;
 
 import com.sun.management.GarbageCollectionNotificationInfo;
 import java.lang.management.GarbageCollectorMXBean;
@@ -13,6 +13,7 @@ import javax.management.ListenerNotFoundException;
 import javax.management.Notification;
 import javax.management.NotificationEmitter;
 import javax.management.NotificationListener;
+import jdiskmark.App;
 
 /**
  * Detects JVM garbage collection events during sample measurements.

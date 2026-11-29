@@ -4,7 +4,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.net.URI;
 import jdiskmark.App;
-import jdiskmark.Portal;
+import org.metricus.jdm.util.Portal;
 
 /**
  * Sharing tab panel (issue #117).

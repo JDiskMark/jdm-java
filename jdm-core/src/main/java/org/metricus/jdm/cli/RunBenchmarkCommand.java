@@ -17,8 +17,8 @@ import org.metricus.jdm.model.Benchmark.BenchmarkType;
 import org.metricus.jdm.model.Benchmark.BlockSequence;
 import jdiskmark.App.IoEngine;
 import org.metricus.jdm.model.BenchmarkProfile;
-import jdiskmark.BenchmarkRunner;
-import jdiskmark.GcDetector;
+import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.core.GcDetector;
 
 
 @Command(name = "run", description = "Starts a disk benchmark test with specified parameters.")

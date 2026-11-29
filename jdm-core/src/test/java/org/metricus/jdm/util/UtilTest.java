@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.util;
 
 import org.metricus.jdm.util.Util;
 import java.util.Arrays;

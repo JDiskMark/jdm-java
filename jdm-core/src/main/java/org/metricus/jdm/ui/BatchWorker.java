@@ -20,9 +20,9 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.SwingWorker;
 import jdiskmark.App;
-import jdiskmark.BenchmarkRunner;
+import org.metricus.jdm.core.BenchmarkRunner;
 import jdiskmark.DriveChecker;
-import jdiskmark.Portal;
+import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.util.LockedTestData;
 
 public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {

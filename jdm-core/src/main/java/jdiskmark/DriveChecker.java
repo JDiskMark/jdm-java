@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.ui.Gui;
 import javax.swing.JOptionPane;
 import java.io.File;
@@ -133,14 +134,14 @@ public class DriveChecker {
     }
 
     /** FAT12/16/32 limit a file to 4 GiB - 1 bytes. */
-    static final long FAT_MAX_FILE_BYTES = 4L * App.GIGABYTE - 1;
+    public static final long FAT_MAX_FILE_BYTES = 4L * App.GIGABYTE - 1;
 
     /**
      * Largest file the file system type allows ({@link java.nio.file.FileStore#type()}:
      * "FAT32"/"FAT" on Windows, "vfat"/"msdos" on Linux, "msdos" on macOS),
      * or {@link Long#MAX_VALUE} when there is no practical limit.
      */
-    static long maxFileBytes(String fsType) {
+    public static long maxFileBytes(String fsType) {
         if (fsType == null) return Long.MAX_VALUE;
         return switch (fsType.toLowerCase(Locale.ROOT)) {
             case "fat", "fat12", "fat16", "fat32", "vfat", "msdos" -> FAT_MAX_FILE_BYTES;

@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.os;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Base64;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
+import jdiskmark.App;
 
 import org.metricus.jdm.model.Smart;
 
