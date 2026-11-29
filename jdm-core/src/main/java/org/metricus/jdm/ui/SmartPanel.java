@@ -15,7 +15,6 @@ import javax.swing.JTable;
 import javax.swing.Scrollable;
 import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
-import jdiskmark.Gui;
 import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.model.SmartSnapshot;
 import net.miginfocom.swing.MigLayout;

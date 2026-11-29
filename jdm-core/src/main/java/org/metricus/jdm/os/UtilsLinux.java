@@ -16,7 +16,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import jdiskmark.App;
-import jdiskmark.DiskUsageInfo;
+import org.metricus.jdm.model.DiskUsageInfo;
 import static org.metricus.jdm.os.UtilOs.isFlatpak;
 import org.metricus.jdm.util.Util;
 

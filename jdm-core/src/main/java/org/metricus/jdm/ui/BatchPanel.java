@@ -46,14 +46,12 @@ import jdiskmark.App;
 import org.metricus.jdm.model.BatchConfig;
 import org.metricus.jdm.model.BatchEvent;
 import org.metricus.jdm.model.BatchResult;
-import jdiskmark.BatchWorker;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.BenchmarkProfile;
 import jdiskmark.BenchmarkRunner;
-import jdiskmark.DiskUsageInfo;
+import org.metricus.jdm.model.DiskUsageInfo;
 import jdiskmark.DriveChecker;
-import jdiskmark.Gui;
 
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.util.DriveDetailsCache;

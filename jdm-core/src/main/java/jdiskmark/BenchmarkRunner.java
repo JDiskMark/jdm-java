@@ -1,5 +1,7 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.DiskUsageInfo;
+import org.metricus.jdm.ui.Gui;
 import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.BenchmarkConfig;

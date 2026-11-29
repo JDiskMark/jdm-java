@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.ui;
 
 
 import org.metricus.jdm.model.Smart;
@@ -20,6 +20,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.text.DefaultCaret;
+import jdiskmark.App;
+import jdiskmark.BenchmarkRunner;
+import jdiskmark.Exporter;
 import jdiskmark.Exporter.ExportFormat;
 import org.metricus.jdm.ui.GraphPaletteMenu;
 import org.metricus.jdm.ui.GraphThemeMenu;
@@ -51,7 +54,7 @@ public final class MainFrame extends javax.swing.JFrame {
      * enum so that adding a new palette never touches the NetBeans form.
      */
     private final GraphPaletteMenu graphPaletteMenu = new GraphPaletteMenu();
-    GraphPaletteMenu getGraphPaletteMenu() { return graphPaletteMenu; }
+    public GraphPaletteMenu getGraphPaletteMenu() { return graphPaletteMenu; }
 
     /**
      * Window Theme submenu — built programmatically from the {@link org.metricus.jdm.ui.Theme}
@@ -426,7 +429,7 @@ public final class MainFrame extends javax.swing.JFrame {
         Gui.refreshChartBadges();
     }
 
-    void syncIoOptionMenus() {
+    public void syncIoOptionMenus() {
         directIoCbMenuItem.setSelected(App.directEnable);
         multiFileCheckBoxMenuItem.setSelected(App.multiFile);
     }
@@ -447,7 +450,7 @@ public final class MainFrame extends javax.swing.JFrame {
         themeButtonGroup = new javax.swing.ButtonGroup();
         protocolButtonGroup = new javax.swing.ButtonGroup();
         tabbedPane = new javax.swing.JTabbedPane();
-        runPanel = new jdiskmark.BenchmarkPanel();
+        runPanel = new org.metricus.jdm.ui.BenchmarkPanel();
         eventScrollPane = new javax.swing.JScrollPane();
         msgTextArea = new javax.swing.JTextArea();
         cResultMountPanel = new javax.swing.JPanel();
@@ -1161,7 +1164,7 @@ public final class MainFrame extends javax.swing.JFrame {
     private javax.swing.ButtonGroup protocolButtonGroup;
     private javax.swing.JMenuItem resetBenchmarkItem;
     private javax.swing.JMenuItem resetSequenceMenuItem;
-    private jdiskmark.BenchmarkPanel runPanel;
+    private org.metricus.jdm.ui.BenchmarkPanel runPanel;
     private javax.swing.ButtonGroup sectorAlignbuttonGroup;
     private javax.swing.JMenu sectorAlignmentMenu;
     private javax.swing.JCheckBoxMenuItem showAccessCheckBoxMenuItem;

@@ -4,7 +4,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.net.URI;
 import jdiskmark.App;
-import jdiskmark.Gui;
 import jdiskmark.Portal;
 
 /**

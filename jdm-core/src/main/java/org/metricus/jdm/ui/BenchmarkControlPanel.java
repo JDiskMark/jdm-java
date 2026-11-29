@@ -13,8 +13,7 @@ import jdiskmark.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkConfig;
 import org.metricus.jdm.model.BenchmarkProfile;
-import jdiskmark.Gui;
-import static jdiskmark.MainFrame.DF;
+import static org.metricus.jdm.ui.MainFrame.DF;
 
 public class BenchmarkControlPanel extends JPanel {
 

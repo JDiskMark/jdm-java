@@ -28,9 +28,8 @@ import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import jdiskmark.App;
-import jdiskmark.DiskUsageInfo;
+import org.metricus.jdm.model.DiskUsageInfo;
 import jdiskmark.DriveChecker;
-import jdiskmark.Gui;
 import org.metricus.jdm.util.DriveDetailsCache;
 
 import org.metricus.jdm.os.UtilOs;

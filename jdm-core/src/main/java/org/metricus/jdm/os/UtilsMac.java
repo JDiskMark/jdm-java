@@ -17,7 +17,7 @@ import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import jdiskmark.DiskUsageInfo;
+import org.metricus.jdm.model.DiskUsageInfo;
 import org.metricus.jdm.util.Util;
 
 /**

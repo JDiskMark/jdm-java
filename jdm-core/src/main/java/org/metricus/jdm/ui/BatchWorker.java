@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.ui;
 
 import org.metricus.jdm.model.BatchConfig;
 import org.metricus.jdm.model.BatchEvent;
@@ -19,6 +19,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.SwingWorker;
+import jdiskmark.App;
+import jdiskmark.BenchmarkRunner;
+import jdiskmark.DriveChecker;
+import jdiskmark.Portal;
 import org.metricus.jdm.util.LockedTestData;
 
 public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {

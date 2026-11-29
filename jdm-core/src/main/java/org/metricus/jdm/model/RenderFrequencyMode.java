@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.model;
 
 /**
  * Controls how often benchmark samples are published to the UI during a run.

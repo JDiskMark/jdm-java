@@ -1,5 +1,10 @@
 package jdiskmark;
 
+import org.metricus.jdm.model.DiskUsageInfo;
+import org.metricus.jdm.model.RenderFrequencyMode;
+import org.metricus.jdm.ui.Gui;
+import org.metricus.jdm.ui.BenchmarkWorker;
+import org.metricus.jdm.ui.SelectDriveFrame;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -275,8 +280,8 @@ public class App {
     public static long wIops = -1;
     public static long rIops = -1;
     // rolling window state for volatility band (sum-of-squares method)
-    static final int BAND_WINDOW = 20;
-    static final double BAND_K = 2.0;
+    public static final int BAND_WINDOW = 20;
+    public static final double BAND_K = 2.0;
     static double[] wBwWindow = new double[BAND_WINDOW];
     static double[] rBwWindow = new double[BAND_WINDOW];
     static int wWindowCount = 0, rWindowCount = 0;

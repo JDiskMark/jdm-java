@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.ui.Gui;
 import org.metricus.jdm.model.Benchmark;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

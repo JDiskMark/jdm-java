@@ -7,8 +7,7 @@ import javax.swing.event.ListSelectionListener;
 import jdiskmark.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
-import jdiskmark.Gui;
-import static jdiskmark.BenchmarkPanel.START_TIME_COLUMN;
+import static org.metricus.jdm.ui.BenchmarkPanel.START_TIME_COLUMN;
 
 
 public class OperationTableSelectionListener implements ListSelectionListener {

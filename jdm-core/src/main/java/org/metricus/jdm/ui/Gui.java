@@ -1,5 +1,8 @@
-package jdiskmark;
+package org.metricus.jdm.ui;
 
+import org.metricus.jdm.ui.SelectDriveFrame;
+import org.metricus.jdm.ui.BenchmarkPanel;
+import org.metricus.jdm.ui.MainFrame;
 import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.SmartSnapshot;
@@ -40,6 +43,11 @@ import static javax.swing.SwingWorker.StateValue.DONE;
 import static javax.swing.SwingWorker.StateValue.STARTED;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
+import jdiskmark.App;
+import jdiskmark.BenchmarkRunner;
+import jdiskmark.Portal;
+import org.metricus.jdm.model.RenderFrequencyMode;
+import jdiskmark.SmartEscalation;
 import org.jfree.chart.ChartMouseEvent;
 import org.jfree.chart.ChartMouseListener;
 import org.jfree.chart.ChartPanel;
@@ -277,7 +285,7 @@ public final class Gui {
      * match it; a drive change is only flagged when the selection changes after.
      * @param benchmark the benchmark now plotted
      */
-    static void setDisplayedBenchmarkTitle(Benchmark benchmark) {
+    public static void setDisplayedBenchmarkTitle(Benchmark benchmark) {
         if (chart == null || benchmark == null) return;
         runOnEdt(() -> {
             displayedTitle = benchmark.getDriveInfoDisplay();

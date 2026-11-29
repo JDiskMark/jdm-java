@@ -1,5 +1,6 @@
 package jdiskmark;
 
+import org.metricus.jdm.ui.Gui;
 import javax.swing.JOptionPane;
 import java.io.File;
 import java.util.Locale;

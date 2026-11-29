@@ -1,4 +1,4 @@
-package jdiskmark;
+package org.metricus.jdm.ui;
 
 import jakarta.persistence.EntityManager;
 import java.lang.reflect.InvocationTargetException;
@@ -11,6 +11,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import jdiskmark.App;
+import jdiskmark.BenchmarkRunner;
+import jdiskmark.Portal;
+import org.metricus.jdm.model.RenderFrequencyMode;
 
 import static jdiskmark.App.msg;
 import static jdiskmark.App.dataDir;

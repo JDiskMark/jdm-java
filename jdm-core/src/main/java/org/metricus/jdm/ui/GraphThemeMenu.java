@@ -6,7 +6,6 @@ import javax.swing.ButtonGroup;
 import javax.swing.JMenu;
 import javax.swing.JRadioButtonMenuItem;
 import jdiskmark.App;
-import jdiskmark.Gui;
 
 /**
  * Self-contained "Window Theme" submenu built entirely from the

@@ -13,8 +13,7 @@ import javax.swing.JRadioButton;
 import javax.swing.JSeparator;
 import jdiskmark.App;
 import jdiskmark.GcDetector;
-import jdiskmark.Gui;
-import jdiskmark.RenderFrequencyMode;
+import org.metricus.jdm.model.RenderFrequencyMode;
 import net.miginfocom.swing.MigLayout;
 
 /**
