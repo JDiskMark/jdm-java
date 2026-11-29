@@ -14,20 +14,24 @@ public class BenchmarkConfig {
     @Column
     String appVersion;
     public String getAppVersion() { return appVersion; }
+    public void setAppVersion(String version) { appVersion = version; }
     
     @Column
     @Enumerated(EnumType.STRING)
     BenchmarkProfile profile;
     public BenchmarkProfile getProfile() { return profile; }
+    public void setProfile(BenchmarkProfile profile) { this.profile = profile; }
     
     @Column
     boolean profileModified = false;
     public boolean getProfileModified() { return profileModified; }
+    public void setProfileModified(boolean modified) { profileModified = modified; }
     
     // benchmark parameters
     @Column
     Benchmark.BenchmarkType benchmarkType;
     public Benchmark.BenchmarkType getBenchmarkType() { return benchmarkType; }
+    public void setBenchmarkType(Benchmark.BenchmarkType type) { benchmarkType = type; }
     
     @Column
     Benchmark.BlockSequence blockOrder;
@@ -37,22 +41,27 @@ public class BenchmarkConfig {
     @Column
     int numBlocks = 0;
     public int getNumBlocks() { return numBlocks; }
-    
+    public void setNumBlocks(int numBlocks) { this.numBlocks = numBlocks; }
+
     @Column
     long blockSize = 0;
     public long getBlockSize() { return blockSize; }
-    
+    public void setBlockSize(long blockSize) { this.blockSize = blockSize; }
+
     @Column
     int numSamples = 0;
     public int getNumSamples() { return numSamples; }
-    
+    public void setNumSamples(int numSamples) { this.numSamples = numSamples; }
+
     @Column
     long txSize = 0;
     public long getTxSize() { return txSize; }
-    
+    public void setTxSize(long txSize) { this.txSize = txSize; }
+
     @Column
     int numThreads = 1;
     public int getNumThreads() { return numThreads; }
+    public void setNumThreads(int numThreads) { this.numThreads = numThreads; }
     
     // --- I/O Engine Settings ---
 

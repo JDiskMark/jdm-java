@@ -905,24 +905,24 @@ public class App {
      */
     public static BenchmarkConfig getConfig() {
         BenchmarkConfig config = new BenchmarkConfig();
-        config.appVersion = VERSION;
-        config.profile = activeProfile;
-        config.profileModified = isProfileModified();
-        config.benchmarkType = benchmarkType;
-        config.blockOrder = blockSequence;
-        config.numBlocks = numOfBlocks;
-        config.blockSize = (long) blockSizeKb * KILOBYTE;
-        config.numSamples = numOfSamples;
-        config.numThreads = numOfThreads;
-        config.txSize = targetOperationTxSizeKb();
-        config.ioEngine = ioEngine;
-        config.directIoEnabled = directEnable;
-        config.writeSyncEnabled = writeSyncEnable;
-        config.sectorAlignment = sectorAlignment;
-        config.gcRetryEnabled = GcDetector.gcRetryEnabled;
-        config.gcHintsEnabled = GcDetector.gcHintsEnabled;
-        config.multiFileEnabled = multiFile;
-        config.testDir = dataDir.getAbsolutePath();
+        config.setAppVersion(VERSION);
+        config.setProfile(activeProfile);
+        config.setProfileModified(isProfileModified());
+        config.setBenchmarkType(benchmarkType);
+        config.setBlockOrder(blockSequence);
+        config.setNumBlocks(numOfBlocks);
+        config.setBlockSize((long) blockSizeKb * KILOBYTE);
+        config.setNumSamples(numOfSamples);
+        config.setNumThreads(numOfThreads);
+        config.setTxSize(targetOperationTxSizeKb());
+        config.setIoEngine(ioEngine);
+        config.setDirectIoEnabled(directEnable);
+        config.setWriteSyncEnabled(writeSyncEnable);
+        config.setSectorAlignment(sectorAlignment);
+        config.setGcRetryEnabled(GcDetector.gcRetryEnabled);
+        config.setGcHintsEnabled(GcDetector.gcHintsEnabled);
+        config.setMultiFileEnabled(multiFile);
+        config.setTestDir(dataDir.getAbsolutePath());
         return config;
     }
 

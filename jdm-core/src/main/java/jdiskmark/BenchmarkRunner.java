@@ -38,6 +38,8 @@ import org.metricus.jdm.model.Benchmark.IOMode;
 import static jdiskmark.GcDetector.MAX_GC_RETRIES;
 import static org.metricus.jdm.model.Benchmark.IOMode.READ;
 import static org.metricus.jdm.model.Benchmark.IOMode.WRITE;
+import org.metricus.jdm.model.BenchmarkDriveInfo;
+import org.metricus.jdm.model.BenchmarkSystemInfo;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsWin;
 import org.metricus.jdm.util.LockedTestData;
@@ -671,13 +673,13 @@ public class BenchmarkRunner {
     }
     
     private void runReadPreparation(int[][] ranges) throws Exception {
-        ExecutorService executor = Executors.newFixedThreadPool(config.numThreads);
+        ExecutorService executor = Executors.newFixedThreadPool(config.getNumThreads());
         List<Future<?>> futures = new ArrayList<>();
         for (int[] range : ranges) {
             futures.add(executor.submit(() -> {
                 for (int s = range[0]; s < range[1] && !isStopping(); s++) {
                     Sample sample = new Sample(Sample.Type.READ, s);
-                    sample.prepareRead(blockSize, config.numBlocks, this);
+                    sample.prepareRead(blockSize, config.getNumBlocks(), this);
                 }
             }));
         }
@@ -788,32 +790,34 @@ public class BenchmarkRunner {
     
     private void mapEnvironment(Benchmark b, String model, String partId, DiskUsageInfo u,
             String driveIface, String driveIfaceVersion, Util.UsbIds usbIds) {
-        b.systemId = (App.systemId != null) ? App.systemId : "";
+        b.setSystemId(App.systemId != null ? App.systemId : "");
 
-        b.systemInfo.processorName = App.processorName;
+        BenchmarkSystemInfo bsi = b.getSystemInfo();
+        bsi.setProcessorName(App.processorName);
         Util.HardwareInfo hardware = App.getHardwareInfo();
         if (hardware != null) {
-            b.systemInfo.motherboardVendor = hardware.motherboard().vendor();
-            b.systemInfo.motherboardModel = hardware.motherboard().model();
-            b.systemInfo.systemVendor = hardware.system().vendor();
-            b.systemInfo.systemModel = hardware.system().model();
+            bsi.setMotherboardVendor(hardware.motherboard().vendor());
+            bsi.setMotherboardModel(hardware.motherboard().model());
+            bsi.setSystemVendor(hardware.system().vendor());
+            bsi.setSystemModel(hardware.system().model());
         }
-        b.getSystemInfo().os = App.os;
-        b.systemInfo.arch = App.arch;
-        b.systemInfo.jdk = App.jdk;
-        b.systemInfo.osLabel = App.osLabel;
-        b.systemInfo.locationDir = App.locationDir.toString();
+        bsi.setOs(App.os);
+        bsi.setArch(App.arch);
+        bsi.setJdk(App.jdk);
+        bsi.setOsLabel(App.osLabel);
+        bsi.setLocationDir(App.locationDir.toString());
         
-        b.driveInfo.driveModel = model;
-        b.driveInfo.partitionId = partId;
-        b.driveInfo.percentUsed = u.percentUsed;
-        b.driveInfo.usedGb = u.usedGb;
-        b.driveInfo.totalGb = u.totalGb;
-        b.driveInfo.driveInterface = driveIface;
-        b.driveInfo.driveInterfaceVersion = driveIfaceVersion;
+        BenchmarkDriveInfo bdi = b.getDriveInfo();
+        bdi.setDriveModel(model);
+        bdi.setPartitionId(partId);
+        bdi.setPercentUsed(u.percentUsed);
+        bdi.setUsedGb(u.usedGb);
+        bdi.setTotalGb(u.totalGb);
+        bdi.setDriveInterface(driveIface);
+        bdi.setDriveInterfaceVersion(driveIfaceVersion);
         if (usbIds != null) {
-            b.driveInfo.usbVendorId = usbIds.vendorId();
-            b.driveInfo.usbProductId = usbIds.productId();
+            bdi.setUsbVendorId(usbIds.vendorId());
+            bdi.setUsbProductId(usbIds.productId());
         }
     }
 
@@ -824,17 +828,17 @@ public class BenchmarkRunner {
      * vfat (FAT32) which typically uses 32 KB blocks.
      */
     private long resolveAlignment(BenchmarkConfig config) {
-        long userAlign = config.sectorAlignment.bytes;
+        long userAlign = config.getSectorAlignment().bytes;
         if (userAlign <= 0) {
             return MemoryLayout.sequenceLayout(
-                    config.blockSize, ValueLayout.JAVA_BYTE).byteAlignment();
+                    config.getBlockSize(), ValueLayout.JAVA_BYTE).byteAlignment();
         }
         if (config.getDirectIoEnabled() == null || !config.getDirectIoEnabled()) {
             return userAlign;
         }
         try {
             long fsBlockSize = java.nio.file.Files.getFileStore(
-                    Path.of(config.testDir)).getBlockSize();
+                    Path.of(config.getTestDir())).getBlockSize();
 
             // Java's ExtendedOpenOption.DIRECT enforces that every I/O
             // transfer is a multiple of FileStore.getBlockSize(), which on
@@ -844,8 +848,8 @@ public class BenchmarkRunner {
             // restrictive.  When the user-chosen block size is smaller than
             // the cluster size, disable Direct IO upfront and inform the
             // user rather than silently retrying on every sample.
-            if (config.blockSize < fsBlockSize) {
-                disableDirectIo("Block size (" + (config.blockSize / 1024)
+            if (config.getBlockSize() < fsBlockSize) {
+                disableDirectIo("Block size (" + (config.getBlockSize() / 1024)
                         + " KB) is smaller than the filesystem block size ("
                         + (fsBlockSize / 1024) + " KB)");
                 return userAlign;

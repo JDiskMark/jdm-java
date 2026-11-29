@@ -161,6 +161,7 @@ public class Benchmark implements Serializable {
     @Column
     String systemId = "";
     public String getSystemId() { return systemId; }
+    public void setSystemId(String id) { systemId = id; }
     
     // system info
     @Embedded
@@ -353,13 +354,13 @@ public class Benchmark implements Serializable {
     // utility methods for collection
     
     @JsonIgnore
-    static List<Benchmark> findAll() {
+    public static List<Benchmark> findAll() {
         EntityManager em = EM.getEntityManager();
         return em.createNamedQuery("Benchmark.findAll", Benchmark.class).getResultList();
     }
     
     @JsonIgnore
-    static int deleteAll() {
+    public static int deleteAll() {
         EntityManager em = EM.getEntityManager();
         // If a prior operation left a transaction open, roll it back first.
         if (em.getTransaction().isActive()) {
@@ -384,7 +385,7 @@ public class Benchmark implements Serializable {
     }
     
     @JsonIgnore
-    static void archive(List<UUID> benchmarkIds) {
+    public static void archive(List<UUID> benchmarkIds) {
         if (benchmarkIds.isEmpty()) return;
         EntityManager em = EM.getEntityManager();
         em.getTransaction().begin();
@@ -395,7 +396,7 @@ public class Benchmark implements Serializable {
     }
 
     @JsonIgnore
-    static void unarchive(List<UUID> benchmarkIds) {
+    public static void unarchive(List<UUID> benchmarkIds) {
         if (benchmarkIds.isEmpty()) return;
         EntityManager em = EM.getEntityManager();
         em.getTransaction().begin();
@@ -406,19 +407,19 @@ public class Benchmark implements Serializable {
     }
 
     @JsonIgnore
-    static List<Benchmark> findActive() {
+    public static List<Benchmark> findActive() {
         EntityManager em = EM.getEntityManager();
         return em.createNamedQuery("Benchmark.findActive", Benchmark.class).getResultList();
     }
 
     @JsonIgnore
-    static List<Benchmark> findArchived() {
+    public static List<Benchmark> findArchived() {
         EntityManager em = EM.getEntityManager();
         return em.createNamedQuery("Benchmark.findArchived", Benchmark.class).getResultList();
     }
 
     @JsonIgnore
-    static int delete(List<UUID> benchmarkIds) {
+    public static int delete(List<UUID> benchmarkIds) {
         if (benchmarkIds.isEmpty()) {
             return 0;
         }

@@ -120,7 +120,7 @@ public class Portal {
         return uploadProtocol + host;
     }
 
-    static void uploadSmart(SmartSnapshot snap) {
+    public static void uploadSmart(SmartSnapshot snap) {
         String uploadUrl = getSmartUploadUrl();
         URI uploadUri = URI.create(uploadUrl);
         String host = uploadUri.getHost();
