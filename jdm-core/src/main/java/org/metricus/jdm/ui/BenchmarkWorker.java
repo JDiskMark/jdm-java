@@ -11,14 +11,13 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.model.RenderFrequencyMode;
-
-import static jdiskmark.App.msg;
-import static jdiskmark.App.dataDir;
-
+import static org.metricus.jdm.App.msg;
+import static org.metricus.jdm.App.dataDir;
 import static org.metricus.jdm.model.Sample.Type.READ;
 import static org.metricus.jdm.model.Sample.Type.WRITE;
 import org.metricus.jdm.model.Sample;
@@ -120,7 +119,7 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
             }
         }
     };
-    
+
     @Override
     protected Benchmark doInBackground() throws Exception {
         started = true;
@@ -257,7 +256,7 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         } else {
             msg(completedMsg);
         }
-        
+
         // update gui title
         Gui.setDisplayedBenchmarkTitle(benchmark);
         Gui.chart.getTitle().setVisible(true);
@@ -268,7 +267,7 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         for (BenchmarkOperation o : benchmark.getOperations()) {
             App.operations.put(o.getStartTimeString(), o);
         }
-        
+
         if (App.autoSave) {
             EntityManager em = EM.getEntityManager();
             try {

@@ -73,7 +73,7 @@
                                         <argument>--description</argument><argument>Java disk benchmark utility for read/write performance testing</argument>
                                         <argument>--input</argument><argument>${project.basedir}/../../jdm-core/target</argument>
                                         <argument>--main-jar</argument><argument>jdm-core-${project.version}.jar</argument>
-                                        <argument>--main-class</argument><argument>jdiskmark.App</argument>
+                                        <argument>--main-class</argument><argument>org.metricus.jdm.App</argument>
                                         <argument>--java-options</argument><argument>${jvm.run.options}</argument>
                                         <argument>--linux-rpm-license-type</argument><argument>Apache-2.0</argument>
                                         <argument>--linux-shortcut</argument>

@@ -19,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
 import org.metricus.jdm.util.Portal;
 
 /**

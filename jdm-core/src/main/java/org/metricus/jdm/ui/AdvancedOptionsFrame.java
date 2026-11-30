@@ -11,7 +11,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JSeparator;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.core.GcDetector;
 import org.metricus.jdm.model.RenderFrequencyMode;
 import net.miginfocom.swing.MigLayout;

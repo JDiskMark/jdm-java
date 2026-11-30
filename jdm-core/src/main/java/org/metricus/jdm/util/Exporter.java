@@ -1,6 +1,5 @@
 package org.metricus.jdm.util;
 
-import org.metricus.jdm.model.Benchmark;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -15,14 +14,16 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Map;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
+import org.metricus.jdm.model.Benchmark;
 
 /**
  * Writes benchmarks to JSON, YAML and CSV. Has no UI; the GUI export flow is
  * in {@code ui.ExportDialogs}.
  */
 public class Exporter {
-    
+
     public enum ExportFormat {
         JSON("json"),
         YAML("yml"),
@@ -35,12 +36,12 @@ public class Exporter {
             return extension;
         }
     }
-    
-    private static final TypeReference<Map<String, Object>> MAP_TYPE = 
+
+    private static final TypeReference<Map<String, Object>> MAP_TYPE =
             new TypeReference<Map<String, Object>>() {};
 
     private static final int MAX_MODEL_LENGTH = 20;
-    
+
     /**
      * Serializes a Benchmark object to a JSON file.
      * @param benchmark The Benchmark object to serialize.
@@ -57,10 +58,10 @@ public class Exporter {
         mapper.configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
         // Write the object to the file
         mapper.writeValue(new File(filePath), benchmark);
-        
+
         App.msg("Successfully exported: " + filePath);
     }
-    
+
     /**
      * Exports the given {@link Benchmark} to the specified file in the chosen format.
      * <p>
@@ -86,7 +87,7 @@ public class Exporter {
             case CSV -> mapper = new CsvMapper();
             default -> mapper = new ObjectMapper(); // JSON mapper
         }
-        
+
         // 2. Write the file
         String path = fileToSave.getAbsolutePath();
         if (format == ExportFormat.JSON || format == ExportFormat.YAML) {
@@ -99,7 +100,7 @@ public class Exporter {
         }
         App.msg("Successfully exported to: " + path);
     }
-    
+
     // Keep the CSV logic separate since it requires flattening the nested arrays
     private static void writeBenchmarkToCsv(ObjectMapper mapper, Benchmark benchmark, String filePath) throws IOException {
         mapper.registerModule(new JavaTimeModule());
@@ -140,24 +141,24 @@ public class Exporter {
             writer.write("# Blocks: " + benchmark.getConfig().getNumBlocks() + "\n");
             writer.write("# BlockSize: " + benchmark.getConfig().getBlockSize() + "\n");
             writer.write("# Samples: " + benchmark.getConfig().getNumSamples() + "\n");
-            
+
             // Operation Results Summary
             for (var op : benchmark.getOperations()) {
-                writer.write(String.format("# %s Result: bw %.2f MB/s, lat %.2f ms, iops %s\n", 
+                writer.write(String.format("# %s Result: bw %.2f MB/s, lat %.2f ms, iops %s\n",
                         op.getIoMode(), op.getBandwidth(), op.getLatency(), op.getIops()));
             }
             writer.write("# ---------------------------\n\n");
-            
+
             // 4. Write the actual CSV data rows
             mapper.writer(schema).writeValue(writer, data);
         }
     }
-    
+
     /**
      * Serializes a Benchmark object to a JSON String.
      * @param benchmark The Benchmark object to serialize.
      * @return The JSON string representation.
-     * @throws IOException 
+     * @throws IOException
      */
     public static String convertBenchmarkToJsonString(Benchmark benchmark) throws IOException {
         ObjectMapper mapper = new ObjectMapper();
@@ -166,7 +167,7 @@ public class Exporter {
         mapper.configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, false);
         return mapper.writeValueAsString(benchmark);
     }
-    
+
     /**
      * Default export folder, {@code ~/Documents/JDiskMark}, created if missing.
      * @return the export folder

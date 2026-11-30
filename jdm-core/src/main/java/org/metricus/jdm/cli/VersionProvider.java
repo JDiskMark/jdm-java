@@ -2,7 +2,7 @@ package org.metricus.jdm.cli;
 
 import picocli.CommandLine.IVersionProvider;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
 
 
 public class VersionProvider implements IVersionProvider {

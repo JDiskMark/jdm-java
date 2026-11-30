@@ -5,7 +5,8 @@ import java.util.Map;
 import javax.swing.ButtonGroup;
 import javax.swing.JMenu;
 import javax.swing.JRadioButtonMenuItem;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 
 /**
  * Self-contained "Window Theme" submenu built entirely from the

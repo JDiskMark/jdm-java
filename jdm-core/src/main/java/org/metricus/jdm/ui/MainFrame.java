@@ -1,6 +1,18 @@
 package org.metricus.jdm.ui;
 
+import java.awt.BorderLayout;
+import java.text.DecimalFormat;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.text.DefaultCaret;
+import net.miginfocom.swing.MigLayout;
 
+import org.metricus.jdm.App;
+import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.ui.BatchReportsPanel;
 import org.metricus.jdm.ui.BatchPanel;
@@ -11,23 +23,11 @@ import org.metricus.jdm.ui.SmartPanel;
 import org.metricus.jdm.ui.DrivePanel;
 import org.metricus.jdm.ui.SharingPanel;
 import org.metricus.jdm.util.Util;
-import java.awt.BorderLayout;
-import java.text.DecimalFormat;
-import java.util.Arrays;
-import java.util.List;
-import java.util.UUID;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.text.DefaultCaret;
-import jdiskmark.App;
-import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.util.Exporter.ExportFormat;
 import org.metricus.jdm.ui.GraphPaletteMenu;
 import org.metricus.jdm.ui.GraphThemeMenu;
 import org.metricus.jdm.ui.Tabs;
 import org.metricus.jdm.ui.Theme;
-import net.miginfocom.swing.MigLayout;
 
 /**
  * The parent frame of the app
@@ -60,14 +60,14 @@ public final class MainFrame extends javax.swing.JFrame {
      * enum so that adding a new theme never touches the NetBeans form.
      */
     private final GraphThemeMenu graphThemeMenu = new GraphThemeMenu();
-    
+
     /**
      * Creates new form MainFrame
      */
     @SuppressWarnings("unchecked")
     public MainFrame() {
         initComponents();
-        
+
 
 
         // Replace the NetBeans-generated colorPaletteMenu with our data-driven
@@ -97,7 +97,7 @@ public final class MainFrame extends javax.swing.JFrame {
             optionMenu.remove(themeMenu);
             optionMenu.add(graphThemeMenu, themeIndex);
         }
-        
+
         // Insert Volatility Band toggle after Show Max Min
         int maxMinIndex = -1;
         for (int i = 0; i < optionMenu.getMenuComponentCount(); i++) {
@@ -117,10 +117,10 @@ public final class MainFrame extends javax.swing.JFrame {
         } else {
             optionMenu.add(showVolatilityBandCbMenuItem);
         }
-        
+
         //for diagnostics
         //controlsPanel.setBackground(Color.blue);
-        
+
         javax.swing.JPanel chartWrapper = Gui.createChartPanel();
         cResultMountPanel.setLayout(new BorderLayout());
         Gui.chartPanel.setSize(cResultMountPanel.getSize());
@@ -134,35 +134,35 @@ public final class MainFrame extends javax.swing.JFrame {
         totalTxProgBar.setStringPainted(true);
         totalTxProgBar.setValue(0);
         totalTxProgBar.setString("");
-        
+
         StringBuilder titleSb = new StringBuilder();
         titleSb.append(getTitle()).append(" ").append(App.INSTALL_VERSION);
-        
+
         syncFromModel();
-        
+
         // architecture
         if (App.arch != null && !App.arch.isEmpty()) {
             titleSb.append(" - ").append(App.arch);
         }
-        
+
         // processor name
         if (App.processorName != null && !App.processorName.isEmpty()) {
             titleSb.append(" - ").append(App.processorName);
         }
-        
+
         // permission indicator
         if (App.isAdmin) titleSb.append(" [Admin]");
         if (App.isRoot) titleSb.append(" [root]");
-        
+
         setTitle(titleSb.toString());
-        
+
         // auto scroll the text area.
         DefaultCaret caret = (DefaultCaret)msgTextArea.getCaret();
         caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
         msgTextArea.addPropertyChangeListener("highlighter",
                 e -> javax.swing.SwingUtilities.invokeLater(this::reapplyEventHighlights));
-        
-        
+
+
         // Build the left-side main navigation tab pane on all platforms.
         // The Benchmark tab contains the control panel (left) + chart (right).
         // The bottom tabbedPane (Benchmarks / Events / All Drives / ...) stays below.
@@ -363,7 +363,7 @@ public final class MainFrame extends javax.swing.JFrame {
         helpMenu.addSeparator();
         helpMenu.add(jMenuItem2);
     }
-    
+
     public JPanel getMountPanel() {
         return cResultMountPanel;
     }
@@ -374,12 +374,12 @@ public final class MainFrame extends javax.swing.JFrame {
      */
     public void loadPropertiesConfig() {
         syncFromModel();
-        
+
         // Sharing tab reflects the current portal state.
         if (sharingPanel != null) {
             sharingPanel.refresh();
         }
-        
+
         multiFileCheckBoxMenuItem.setSelected(App.multiFile);
         // display preferences
         showSingleOpMenuItem.setSelected(Gui.showSingleOp);
@@ -432,7 +432,7 @@ public final class MainFrame extends javax.swing.JFrame {
         directIoCbMenuItem.setSelected(App.directEnable);
         multiFileCheckBoxMenuItem.setSelected(App.multiFile);
     }
-    
+
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -962,9 +962,9 @@ public final class MainFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_writeSyncCheckBoxMenuItemActionPerformed
 
     private void deleteAllBenchmarksItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_deleteAllBenchmarksItemActionPerformed
-        int result = JOptionPane.showConfirmDialog(this, 
-            "Delete all benchmarks?", 
-            "Confirm Delete", 
+        int result = JOptionPane.showConfirmDialog(this,
+            "Delete all benchmarks?",
+            "Confirm Delete",
             JOptionPane.YES_NO_OPTION);
 
         if (result == JOptionPane.YES_OPTION) {
@@ -981,9 +981,9 @@ public final class MainFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_showAccessCheckBoxMenuItemActionPerformed
 
     private void deleteSelBenchmarksItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_deleteSelBenchmarksItemActionPerformed
-        int result = JOptionPane.showConfirmDialog(this, 
-            "Delete selected benchmarks?", 
-            "Confirm Delete", 
+        int result = JOptionPane.showConfirmDialog(this,
+            "Delete selected benchmarks?",
+            "Confirm Delete",
             JOptionPane.YES_NO_OPTION);
 
         if (result == JOptionPane.YES_OPTION) {
@@ -1109,7 +1109,7 @@ public final class MainFrame extends javax.swing.JFrame {
     private void smartCbMenuItemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_smartCbMenuItemActionPerformed
         Smart.smartEnable = this.smartCbMenuItem.isSelected();
         App.saveConfig();
-        
+
     }//GEN-LAST:event_smartCbMenuItemActionPerformed
 
 
@@ -1179,7 +1179,7 @@ public final class MainFrame extends javax.swing.JFrame {
     // End of variables declaration//GEN-END:variables
 
 
-    
+
     public void msg(String message) {
         msgTextArea.append(message + '\n');
     }
@@ -1250,24 +1250,24 @@ public final class MainFrame extends javax.swing.JFrame {
             }
         }
     }
-    
+
     public void applyTestParams() {
         if (Gui.controlPanel != null) {
             Gui.controlPanel.applySettings();
         }
         totalTxProgBar.setString(String.valueOf(App.targetBenchmarkTxSizeKb()));
     }
-    
+
     public javax.swing.JProgressBar getProgressBar() {
         return totalTxProgBar;
     }
-    
+
     public void clearMessages() {
         eventHighlights.clear();
         msgTextArea.getHighlighter().removeAllHighlights();
         msgTextArea.setText("");
     }
-    
+
     /**
      * Disable buttons during a benchmark operation to avoid
      * the user from updating parameters.

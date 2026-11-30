@@ -13,7 +13,8 @@ import javax.management.ListenerNotFoundException;
 import javax.management.Notification;
 import javax.management.NotificationEmitter;
 import javax.management.NotificationListener;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 
 /**
  * Detects JVM garbage collection events during sample measurements.
@@ -22,12 +23,12 @@ import jdiskmark.App;
 public class GcDetector {
 
     static final int MAX_GC_RETRIES = 3;
-    
+
     private static final Logger logger = Logger.getLogger(GcDetector.class.getName());
 
     public static boolean gcRetryEnabled = false;
     public static boolean gcHintsEnabled = false;
-    
+
     private final AtomicBoolean gcDetected = new AtomicBoolean(false);
     private final List<NotificationEmitter> emitters = new ArrayList<>();
     private final NotificationListener listener = (Notification notification, Object handback) -> {
@@ -35,7 +36,7 @@ public class GcDetector {
             gcDetected.set(true);
         }
     };
-    
+
     public static void printActive() {
         String gcNames = ManagementFactory.getGarbageCollectorMXBeans().stream()
             .map(bean -> bean.getName().split(" ")[0]) // Get the first word (e.g., "ZGC", "G1", "PS")
@@ -81,9 +82,9 @@ public class GcDetector {
         }
         emitters.clear();
     }
-    
+
     public static void triggerAndWait() {
-        
+
         App.msg("triggering gc w 2s timeout");
         long countBefore = getGlobalGcCount();
         System.gc();
@@ -92,7 +93,7 @@ public class GcDetector {
         // Wait for the GC count to increment OR timeout after 2 seconds
         while (getGlobalGcCount() <= countBefore && (System.currentTimeMillis() - startTime) < 2000) {
             try {
-                Thread.sleep(50); 
+                Thread.sleep(50);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;

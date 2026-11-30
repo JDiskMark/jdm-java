@@ -5,7 +5,8 @@ import java.awt.Color;
 import java.awt.Stroke;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.ui.PaletteDefinition;
 import org.metricus.jdm.ui.ThemeDefinition;
 

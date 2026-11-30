@@ -26,8 +26,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-import jdiskmark.App;
-
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.Benchmark.BlockSequence;
 import org.metricus.jdm.model.Benchmark.IOMode;
 
@@ -42,10 +41,10 @@ import org.metricus.jdm.model.Benchmark.IOMode;
     query="SELECT o FROM BenchmarkOperation o")
 })
 public class BenchmarkOperation implements Serializable {
-    
+
     public enum Status { COMPLETED, FAILED }
     public enum FailReason { CACHE_NOT_CLEARED }
-    
+
     static final DecimalFormat DF = new DecimalFormat("###.##");
     static final DecimalFormat DFT = new DecimalFormat("###");
     static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -55,13 +54,13 @@ public class BenchmarkOperation implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     long id;
-    
+
     // This is the foreign key relationship
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "benchmark_id") // Specifies the foreign key column
     @JsonIgnore
     private Benchmark benchmark;
-    
+
     // benchmark parameters
     @Column
     IOMode ioMode;
@@ -87,7 +86,7 @@ public class BenchmarkOperation implements Serializable {
     // NEW: whether write-sync was enabled for this run (only meaningful for WRITE; may be null for READ)
     @Column
     Boolean writeSyncEnabled;
-    
+
     // timestamps
     @Convert(converter = LocalDateTimeAttributeConverter.class)
     @Column(name = "startTime", columnDefinition = "TIMESTAMP")
@@ -95,7 +94,7 @@ public class BenchmarkOperation implements Serializable {
     @Convert(converter = LocalDateTimeAttributeConverter.class)
     @Column
     LocalDateTime endTime = null;
-    
+
     // sample data - @Lob required: SampleAttributeConverter converts to byte[], so @Lob
     // maps to BLOB on any JPA database. Without it Derby defaults to VARCHAR(255) FOR BIT DATA
     // which truncates when sample count grows beyond ~3-4 samples.
@@ -103,7 +102,7 @@ public class BenchmarkOperation implements Serializable {
     @Column
     @Convert(converter = SampleAttributeConverter.class)
     ArrayList<Sample> samples = new ArrayList<>();
-    
+
     // results
     @Column
     double bwAvg = 0;
@@ -119,7 +118,7 @@ public class BenchmarkOperation implements Serializable {
     double accAvg = 0;
     @Column
     long iops = 0;
-    
+
     // samples affected by background gc - @Lob maps to CLOB since GcRetriedSamplesConverter
     // converts to String. Data is small (comma-separated ints) but @Lob is used for
     // consistency with the samples field and portability across JPA databases.
@@ -128,7 +127,7 @@ public class BenchmarkOperation implements Serializable {
     @Column(name = "gc_retried_samples")
     ArrayList<Integer> gcRetriedSamples = new ArrayList<>();
     public List<Integer> getGcRetriedSamples() { return gcRetriedSamples; }
-    
+
     // null on rows saved before status tracking; treated as COMPLETED
     @Enumerated(EnumType.STRING)
     @Column
@@ -142,16 +141,16 @@ public class BenchmarkOperation implements Serializable {
     public void setFailReason(FailReason failReason) { this.failReason = failReason; }
     @JsonIgnore
     public boolean isFailed() { return status == Status.FAILED; }
-    
+
     @Override
     public String toString() {
         return "BenchmarkOp(" + ioMode + "," + blockOrder + "): " + numSamples + " bw avg: " + bwAvg;
     }
-    
+
     public BenchmarkOperation() {
         startTime = LocalDateTime.now();
     }
-    
+
     public BenchmarkOperation(IOMode mode, BenchmarkConfig config) {
         ioMode = mode;
         blockOrder = config.blockOrder;
@@ -166,21 +165,21 @@ public class BenchmarkOperation implements Serializable {
         }
         startTime = LocalDateTime.now();
     }
-    
+
     // basic getters and setters
     public Benchmark getBenchmark() {
         return benchmark;
     }
     public void setBenchmark(Benchmark benchmark) {
         this.benchmark = benchmark;
-    }    
+    }
     public Long getId() {
         return id;
     }
     public void setId(Long id) {
         this.id = id;
     }
-    
+
     public String getModeDisplay() {
         // Show "Write*" when write-sync was enabled for a WRITE run
         if (ioMode == IOMode.WRITE && Boolean.TRUE.equals(getWriteSyncEnabled())) {
@@ -188,16 +187,16 @@ public class BenchmarkOperation implements Serializable {
         }
         return (ioMode == null) ? "" : ioMode.toString(); // "Read", "Write", "Read & Write"
     }
-    
+
     // GH-20 TODO: review should this be synchronized or redone to not be blocking?
     public synchronized void add(Sample s) {
         samples.add(s);
     }
-    
+
     public synchronized ArrayList<Sample> getSamples() {
         return samples;
     }
-    
+
     // display friendly methods
     @JsonIgnore
     public String getBlocksDisplay() {
@@ -232,7 +231,7 @@ public class BenchmarkOperation implements Serializable {
     public String getIopsDisplay() {
         return iops == -1 ? "- -" : String.valueOf(iops);
     }
-    
+
     public String getDuration() {
         if (endTime == null) {
             return "unknown";
@@ -240,7 +239,7 @@ public class BenchmarkOperation implements Serializable {
         long diffMs = Duration.between(startTime, endTime).toMillis();
         return String.valueOf(diffMs);
     }
-    
+
     public void setTotalOps(long totalOps) {
         // iops = operations / sec = ops / (elapsed ms / 1,000ms)
         if (App.verbose) {
@@ -254,7 +253,7 @@ public class BenchmarkOperation implements Serializable {
             iops = Math.round(iopsDouble);
         }
     }
-    
+
     // NEW: getters/setters for writeSyncEnabled and iops (expose iops too if needed)
 
     public Boolean getWriteSyncEnabled() {
@@ -266,20 +265,20 @@ public class BenchmarkOperation implements Serializable {
     }
 
     // primary results
-    
+
     @JsonSerialize(using = RoundingSerializer.class)
     public double getBandwidth() { return bwAvg; }
     public void setBandwidth(double bandwidth) { this.bwAvg = bandwidth; }
-    
+
     @JsonSerialize(using = RoundingSerializer.class)
     public double getLatency() { return accAvg; }
     public void setLatency(double latency) { this.accAvg = latency; }
-    
+
     public long getIops() { return iops; }
     public void setIops(long iops) { this.iops = iops; }
-    
+
     public void recordEndTime() { endTime = LocalDateTime.now(); }
-    
+
     public void recordFailedOp(IOMode mode, FailReason reason) {
         status = BenchmarkOperation.Status.FAILED;
         failReason = reason;
@@ -290,14 +289,14 @@ public class BenchmarkOperation implements Serializable {
         iops = -1;
         endTime = LocalDateTime.now();
     }
-    
+
     // utility methods for collection
-    
+
     public static List<BenchmarkOperation> findAll() {
         EntityManager em = EM.getEntityManager();
         return em.createNamedQuery("BenchmarkOperation.findAll", BenchmarkOperation.class).getResultList();
     }
-    
+
     public static int deleteAll() {
         EntityManager em = EM.getEntityManager();
         em.getTransaction().begin();
@@ -305,7 +304,7 @@ public class BenchmarkOperation implements Serializable {
         em.getTransaction().commit();
         return deletedCount;
     }
-    
+
     public static int delete(List<Long> benchmarkIds) {
         EntityManager em = EM.getEntityManager();
         em.getTransaction().begin();

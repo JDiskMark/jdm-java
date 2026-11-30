@@ -9,7 +9,8 @@ import java.awt.event.ActionEvent;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkConfig;
 import org.metricus.jdm.model.BenchmarkProfile;
@@ -22,7 +23,7 @@ public class BenchmarkControlPanel extends JPanel {
     final Integer[] NUM_BLOCK_OPTIONS = {1,2,4,8,16,32,64,128,256,512,1024,2048};
     final Integer[] BLOCK_SIZES = {1,2,4,8,16,32,64,128,256,512,1024,2048};
     final Integer[] NUM_SAMPLE_OPTIONS = {25,50,100,200,300,500,1000,2000,3000,5000,10000};
-    
+
     JLabel profileLabel     = new JLabel("Profile");
     JLabel typeLabel        = new JLabel("Type");
     JLabel numThreadsLabel  = new JLabel("Number Threads");
@@ -35,7 +36,7 @@ public class BenchmarkControlPanel extends JPanel {
     private final java.util.List<JLabel> rowLabels = java.util.List.of(
             profileLabel, typeLabel, numThreadsLabel, orderLabel,
             numBlocksLabel, blockSizeLabel, numSamplesLabel);
-    
+
     public JComboBox<BenchmarkProfile> profileCombo = new JComboBox<>(BenchmarkProfile.getDefaults());
     public JComboBox<Benchmark.BenchmarkType> typeCombo = new JComboBox<>(Benchmark.BenchmarkType.values());
     public JComboBox<Integer> numThreadsCombo = new JComboBox<>(THREAD_OPTIONS);
@@ -43,44 +44,44 @@ public class BenchmarkControlPanel extends JPanel {
     public JComboBox<Integer> numBlocksCombo = new JComboBox<>(NUM_BLOCK_OPTIONS);
     public JComboBox<Integer> blockSizeCombo = new JComboBox<>(BLOCK_SIZES);
     public JComboBox<Integer> numSamplesCombo = new JComboBox<>(NUM_SAMPLE_OPTIONS);
-    
+
     public JButton startButton = new JButton("Start");
-    
+
     public JLabel wAvgLabel = new JLabel("- -");
     public JLabel wAccessLabel = new JLabel("- -");
     public JLabel wIopsLabel = new JLabel("- -");
     public JLabel rAvgLabel = new JLabel("- -");
     public JLabel rAccessLabel = new JLabel("- -");
     public JLabel rIopsLabel = new JLabel("- -");
-    
+
 
     public BenchmarkControlPanel() {
         initComponents();
-        
+
         // locks down the preferred size to its initialized sized
         setPreferredSize(getPreferredSize());
-        
+
         // configure combo action listeners
-        
+
         profileCombo.addActionListener((ActionEvent evt) -> {
 
             // only run when interacted with
             if (!profileCombo.hasFocus()) { return; }
-            
+
             BenchmarkProfile profile = (BenchmarkProfile)profileCombo.getSelectedItem();
-            
+
             if (profile == null) return;
-            
+
             App.loadProfile(profile);
-            
+
             // only if initialized, calls our refresh
             if (Gui.mainFrame != null) {
                 Gui.mainFrame.syncFromModel();
             }
-            
+
             showSettingsDrift();
         });
-        
+
         typeCombo.addActionListener((ActionEvent evt) -> {
             if (typeCombo.hasFocus()) {
                 App.benchmarkType = (Benchmark.BenchmarkType)typeCombo.getSelectedItem();
@@ -88,7 +89,7 @@ public class BenchmarkControlPanel extends JPanel {
                 App.saveConfig();
             }
         });
-        
+
         numThreadsCombo.addActionListener((ActionEvent evt) -> {
             Object sel = numThreadsCombo.getSelectedItem();
             if (sel == null) return;
@@ -96,7 +97,7 @@ public class BenchmarkControlPanel extends JPanel {
             showSettingsDrift();
             App.saveConfig();
         });
-        
+
         orderCombo.addActionListener((ActionEvent evt) -> {
             Object selected = orderCombo.getSelectedItem();
             if (selected != null) {
@@ -105,7 +106,7 @@ public class BenchmarkControlPanel extends JPanel {
                 App.saveConfig();
             }
         });
-        
+
         numBlocksCombo.addActionListener((ActionEvent evt) -> {
             Object selected = numBlocksCombo.getSelectedItem();
             if (selected != null) {
@@ -115,7 +116,7 @@ public class BenchmarkControlPanel extends JPanel {
                 App.saveConfig();
             }
         });
-        
+
         blockSizeCombo.addActionListener((ActionEvent evt) -> {
             Object selected = blockSizeCombo.getSelectedItem();
             if (selected != null) {
@@ -146,16 +147,16 @@ public class BenchmarkControlPanel extends JPanel {
             }
         });
     }
-    
+
     private void initComponents() {
-        
+
         // editable combos are a workaround to loading non selectable values
         // to use this need to add input guard against non numerics
 //        numThreadsCombo.setEditable(true);
 //        numBlocksCombo.setEditable(true);
 //        blockSizeCombo.setEditable(true);
 //        numSamplesCombo.setEditable(true);
-        
+
         // 3 column layout framework
         setLayout(new MigLayout("insets 0 5 0 5, fillx, wrap 3", "[30%][27%][43%]", "[]10[]"));
 
@@ -205,7 +206,7 @@ public class BenchmarkControlPanel extends JPanel {
         // Column 2: Write results (grow, width 0:pref)
         // Column 3: Read results (grow, width 0:pref)
         JPanel statsPanel = new JPanel(new MigLayout("insets 5, fillx, gap 10", "[][0:pref, grow][0:pref, grow]", "[]5[]"));
-        
+
         // Header Row: blank | Write | Read
         statsPanel.add(new JLabel(""));
         JLabel writeHeader = new JLabel("Write");
@@ -222,7 +223,7 @@ public class BenchmarkControlPanel extends JPanel {
         addThreeColumnRow(statsPanel, "IOPS", wIopsLabel, rIopsLabel);
         // Add to main panel
         add(statsPanel, "span, growx, gaptop 0");
-        
+
         startButton.requestFocus();
     }
 
@@ -230,10 +231,10 @@ public class BenchmarkControlPanel extends JPanel {
     private void addThreeColumnRow(JPanel panel, String metric, JLabel writeVal, JLabel readVal) {
         panel.add(new JLabel(metric), "left");
         // wmin 0 prevents text updates from pushing the window wider
-        panel.add(writeVal, "center, wmin 0, growx"); 
+        panel.add(writeVal, "center, wmin 0, growx");
         panel.add(readVal, "center, wmin 0, growx, wrap");
     }
-    
+
     public void refreshSettings() {
 
         // TODO: disable profile change for now since we are doing loaded benchmark
@@ -307,7 +308,7 @@ public class BenchmarkControlPanel extends JPanel {
         label.setFont(stale ? bold : normal);
         return stale;
     }
-    
+
     public void refreshWriteMetrics() {
         String value;
         value = App.wAvg == -1 ? "- -" : DF.format(App.wAvg);
@@ -317,7 +318,7 @@ public class BenchmarkControlPanel extends JPanel {
         value = App.wIops == -1 ? "- -" : String.valueOf(App.wIops);
         wIopsLabel.setText(value);
     }
-    
+
     public void refreshReadMetrics() {
         String value;
         value = App.rAvg == -1 ? "- -" : DF.format(App.rAvg);
@@ -327,7 +328,7 @@ public class BenchmarkControlPanel extends JPanel {
         value = App.rIops == -1 ? "- -" : String.valueOf(App.rIops);
         rIopsLabel.setText(value);
     }
-    
+
     public void enableControls(boolean enable) {
         profileCombo.setEnabled(enable);
         orderCombo.setEnabled(enable);
@@ -337,7 +338,7 @@ public class BenchmarkControlPanel extends JPanel {
         typeCombo.setEnabled(enable);
         numThreadsCombo.setEnabled(enable);
     }
-    
+
     public void applySettings() {
         App.benchmarkType = Optional.ofNullable(typeCombo.getSelectedItem())
                 .map(Benchmark.BenchmarkType.class::cast)
@@ -358,7 +359,7 @@ public class BenchmarkControlPanel extends JPanel {
                 .map(Integer.class::cast)
                 .orElse(App.numOfThreads);
     }
-    
+
     // Test Harness to view it immediately
     public static void main(String[] args) {
         try {

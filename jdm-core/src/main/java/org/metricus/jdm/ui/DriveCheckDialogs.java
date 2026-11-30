@@ -2,7 +2,8 @@ package org.metricus.jdm.ui;
 
 import java.io.File;
 import javax.swing.JOptionPane;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.core.DriveChecker;
 import org.metricus.jdm.util.LockedTestData;
 

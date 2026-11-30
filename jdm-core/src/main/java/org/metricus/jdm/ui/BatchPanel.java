@@ -42,17 +42,16 @@ import org.jfree.chart.renderer.category.BarRenderer;
 import org.jfree.chart.renderer.category.StandardBarPainter;
 import org.jfree.data.category.DefaultCategoryDataset;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.BatchConfig;
 import org.metricus.jdm.model.BatchEvent;
 import org.metricus.jdm.model.BatchResult;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.BenchmarkProfile;
-import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.model.DiskUsageInfo;
+import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.core.DriveChecker;
-
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.util.DriveDetailsCache;
 import org.metricus.jdm.util.LockedTestData;

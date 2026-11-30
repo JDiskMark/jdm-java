@@ -2,7 +2,7 @@ package org.metricus.jdm.cli;
 
 import java.io.File;
 import java.util.Scanner;
-import jdiskmark.App;
+import org.metricus.jdm.App;
 import org.metricus.jdm.os.SmartEscalation;
 import picocli.CommandLine.Command;
 

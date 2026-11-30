@@ -37,8 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import jdiskmark.App;
-
+import org.metricus.jdm.App;
 import org.metricus.jdm.util.Util;
 import org.metricus.jdm.os.UtilOs;
 

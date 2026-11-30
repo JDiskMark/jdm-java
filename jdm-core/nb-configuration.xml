@@ -38,7 +38,7 @@
             </goals>
             <properties>
                 <exec.executable>${java.home}/bin/java</exec.executable>
-                <exec.args>--enable-native-access=ALL-UNNAMED --enable-preview -XX:+UseZGC -classpath %classpath jdiskmark.App</exec.args>
+                <exec.args>--enable-native-access=ALL-UNNAMED --enable-preview -XX:+UseZGC -classpath %classpath org.metricus.jdm.App</exec.args>
             </properties>
         </action>
     </actions>

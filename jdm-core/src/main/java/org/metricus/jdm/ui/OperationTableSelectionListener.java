@@ -4,7 +4,7 @@ import javax.swing.JTable;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
 import static org.metricus.jdm.ui.BenchmarkPanel.START_TIME_COLUMN;

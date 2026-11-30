@@ -3,7 +3,8 @@ package org.metricus.jdm.ui;
 import javax.swing.*;
 import java.awt.*;
 import java.net.URI;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.util.Portal;
 
 /**

@@ -11,7 +11,7 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
 
 /**
  * Bootstraps file-based logging with rotation for production releases.
@@ -176,7 +176,7 @@ public final class Logging {
 
     /**
      * Produces concise single-line log records:
-     * {@code 2026-06-05T19:44:01 INFO  jdiskmark.App - message}
+     * {@code 2026-06-05T19:44:01 INFO  org.metricus.jdm.App - message}
      */
     private static final class CompactFormatter extends Formatter {
 

@@ -4,8 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jdiskmark.App.IoEngine;
-import jdiskmark.App.SectorAlignment;
+
+import org.metricus.jdm.App.IoEngine;
+import org.metricus.jdm.App.SectorAlignment;
 
 @Embeddable
 public class BenchmarkConfig {
@@ -14,29 +15,29 @@ public class BenchmarkConfig {
     String appVersion;
     public String getAppVersion() { return appVersion; }
     public void setAppVersion(String version) { appVersion = version; }
-    
+
     @Column
     @Enumerated(EnumType.STRING)
     BenchmarkProfile profile;
     public BenchmarkProfile getProfile() { return profile; }
     public void setProfile(BenchmarkProfile profile) { this.profile = profile; }
-    
+
     @Column
     boolean profileModified = false;
     public boolean getProfileModified() { return profileModified; }
     public void setProfileModified(boolean modified) { profileModified = modified; }
-    
+
     // benchmark parameters
     @Column
     Benchmark.BenchmarkType benchmarkType;
     public Benchmark.BenchmarkType getBenchmarkType() { return benchmarkType; }
     public void setBenchmarkType(Benchmark.BenchmarkType type) { benchmarkType = type; }
-    
+
     @Column
     Benchmark.BlockSequence blockOrder;
     public Benchmark.BlockSequence getBlockOrder() { return blockOrder; }
     public void setBlockOrder(Benchmark.BlockSequence order) { blockOrder = order; }
-    
+
     @Column
     int numBlocks = 0;
     public int getNumBlocks() { return numBlocks; }
@@ -61,7 +62,7 @@ public class BenchmarkConfig {
     int numThreads = 1;
     public int getNumThreads() { return numThreads; }
     public void setNumThreads(int numThreads) { this.numThreads = numThreads; }
-    
+
     // --- I/O Engine Settings ---
 
     @Column
@@ -90,7 +91,7 @@ public class BenchmarkConfig {
     Boolean multiFileEnabled;
     public Boolean getMultiFileEnabled() { return multiFileEnabled; }
     public void setMultiFileEnabled(Boolean enable) { multiFileEnabled = enable; }
-    
+
     @Column
     String testDir;
     public String getTestDir() { return testDir; }
@@ -100,14 +101,14 @@ public class BenchmarkConfig {
     boolean gcRetryEnabled = false;
     public boolean getGcRetryEnabled() { return gcRetryEnabled; }
     public void setGcRetryEnabled(boolean enable) { gcRetryEnabled = enable; }
-    
+
     @Column
     boolean gcHintsEnabled = false;
     public boolean getGcHintsEnabled() { return gcHintsEnabled; }
     public void setGcHintsEnabled(boolean enable) { gcHintsEnabled = enable; }
-    
+
     public BenchmarkConfig() {}
-    
+
     public boolean hasReadOperation() {
         return benchmarkType == Benchmark.BenchmarkType.READ || benchmarkType == Benchmark.BenchmarkType.READ_WRITE;
     }

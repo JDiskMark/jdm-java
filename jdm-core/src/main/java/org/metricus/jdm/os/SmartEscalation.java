@@ -8,8 +8,8 @@ import java.nio.file.Path;
 import java.util.Base64;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
-import jdiskmark.App;
 
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.Smart;
 
 /**

@@ -15,7 +15,7 @@ echo "Building DMG for version: $VERSION"
 jpackage --input JDiskMark.app/Contents/MacOS \
          --name JDiskMark \
          --main-jar jdiskmark.jar \
-         --main-class jdiskmark.App \
+         --main-class org.metricus.jdm.App \
          --type dmg \
          --app-version "$VERSION" \
          --icon JDiskMark.app/Contents/Resources/JDiskMark-beta.icns

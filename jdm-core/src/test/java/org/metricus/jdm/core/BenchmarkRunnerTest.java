@@ -1,7 +1,6 @@
 package org.metricus.jdm.core;
 
-import org.metricus.jdm.core.BenchmarkRunner;
-import org.metricus.jdm.util.Util;
+
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.FileSystemException;
@@ -9,13 +8,17 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
-import jdiskmark.App;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.metricus.jdm.App;
+import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsMac;
 import org.metricus.jdm.os.UtilsWin;
-import static org.junit.jupiter.api.Assertions.*;
+import org.metricus.jdm.util.Util;
+
 
 /**
  * Unit tests for BenchmarkRunner static utilities.

@@ -14,7 +14,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 
 public class Portal {
 

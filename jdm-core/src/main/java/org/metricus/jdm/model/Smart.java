@@ -16,7 +16,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.os.SmartEscalation;
 
 /**
@@ -58,7 +59,7 @@ public class Smart {
 
     /** Whether SMART data collection is enabled. Persisted in app.properties. */
     public static boolean smartEnable = false;
-    
+
     /** The long-lived privileged bash shell process, started once via pkexec. */
     public static Process process;
     /** Writer attached to the bash shell's stdin for sending commands. */
@@ -357,7 +358,7 @@ public class Smart {
         hbThread.setDaemon(true);
         hbThread.start();
     }
-    
+
     /**
      * Runs {@code smartctl} directly in-process (Windows elevated / fast path).
      * Tries {@code /dev/<device>} first, then the bare device name as a fallback,
@@ -549,7 +550,7 @@ public class Smart {
             }
         }
     }
-            
+
     // -------------------------------------------------------------------------
     // Fields
     // -------------------------------------------------------------------------

@@ -6,14 +6,14 @@ import java.util.concurrent.Callable;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.model.EM;
 import org.metricus.jdm.util.Exporter;
 import org.metricus.jdm.model.Sample;
-import static jdiskmark.App.msg;
+import static org.metricus.jdm.App.msg;
 
 import org.metricus.jdm.util.Util;
 

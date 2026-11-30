@@ -1,15 +1,5 @@
-package jdiskmark;
+package org.metricus.jdm;
 
-import org.metricus.jdm.core.DriveChecker;
-import org.metricus.jdm.util.Portal;
-import org.metricus.jdm.core.BenchmarkRunner;
-import org.metricus.jdm.core.GcDetector;
-import org.metricus.jdm.model.DiskUsageInfo;
-import org.metricus.jdm.model.RenderFrequencyMode;
-import org.metricus.jdm.ui.DriveCheckDialogs;
-import org.metricus.jdm.ui.Gui;
-import org.metricus.jdm.ui.BenchmarkWorker;
-import org.metricus.jdm.ui.SelectDriveFrame;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -37,12 +27,16 @@ import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
 import picocli.CommandLine;
 
-import jdiskmark.App.IoEngine;
-import jdiskmark.App.SectorAlignment;
+import org.metricus.jdm.App.IoEngine;
+import org.metricus.jdm.App.SectorAlignment;
 import static org.metricus.jdm.core.DriveChecker.validateTargetDirectory;
-
+import org.metricus.jdm.core.DriveChecker;
+import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.core.GcDetector;
 import org.metricus.jdm.cli.BenchmarkCallable;
 import org.metricus.jdm.cli.Cli;
+import org.metricus.jdm.model.DiskUsageInfo;
+import org.metricus.jdm.model.RenderFrequencyMode;
 import org.metricus.jdm.model.Benchmark.BenchmarkType;
 import org.metricus.jdm.model.Benchmark.BlockSequence;
 import org.metricus.jdm.model.BenchmarkProfile;
@@ -57,10 +51,16 @@ import org.metricus.jdm.os.UtilsWin;
 import org.metricus.jdm.os.UtilOs;
 import org.metricus.jdm.ui.Palette;
 import org.metricus.jdm.ui.Theme;
+import org.metricus.jdm.ui.DriveCheckDialogs;
+import org.metricus.jdm.ui.Gui;
+import org.metricus.jdm.ui.BenchmarkWorker;
+import org.metricus.jdm.ui.SelectDriveFrame;
 import org.metricus.jdm.util.DriveDetailsCache;
 import org.metricus.jdm.util.LockedTestData;
 import org.metricus.jdm.util.Logging;
 import org.metricus.jdm.util.Util;
+import org.metricus.jdm.util.Portal;
+
 
 /**
  * Primary class for global variables.

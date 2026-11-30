@@ -35,9 +35,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.LongAdder;
-import jdiskmark.App;
-
-import jdiskmark.App.IoEngine;
+import org.metricus.jdm.App;
+import org.metricus.jdm.App.IoEngine;
 import org.metricus.jdm.model.Benchmark.IOMode;
 import static org.metricus.jdm.core.GcDetector.MAX_GC_RETRIES;
 import static org.metricus.jdm.model.Benchmark.IOMode.READ;

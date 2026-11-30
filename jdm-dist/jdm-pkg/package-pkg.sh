@@ -57,7 +57,7 @@ rm -rf "$APP_IMAGE_DIR"
 jpackage --type app-image \
          --input "$INPUT_DIR" \
          --main-jar "jdm-core-$VERSION.jar" \
-         --main-class "jdiskmark.App" \
+         --main-class "org.metricus.jdm.App" \
          --name "$APP_NAME" \
          --app-version "1.0.0" \
          --vendor "jdiskmark" \
@@ -90,16 +90,16 @@ if [ -n "$SIGNING_IDENTITY" ]; then
     find "$APP_BUNDLE/Contents/runtime" \( -name '*.dylib' -o -name '*.so' \) | while read f; do
         codesign --force --options runtime --entitlements entitlements.plist --timestamp --sign "$SIGNING_IDENTITY" "$f"
     done
-    
+
     find "$APP_BUNDLE/Contents/runtime" -type f -perm +111 ! -name '*.dylib' ! -name '*.so' | while read f; do
         if file "$f" | grep -q Mach-O; then
             codesign --force --options runtime --entitlements entitlements.plist --timestamp --sign "$SIGNING_IDENTITY" "$f"
         fi
     done
-    
+
     # Seal runtime sub-bundle
     codesign --force --options runtime --entitlements entitlements.plist --timestamp --sign "$SIGNING_IDENTITY" "$APP_BUNDLE/Contents/runtime"
-    
+
     # Sign bundled smartctl (if present)
     if [ -x "$APP_BUNDLE/Contents/smartctl/smartctl" ]; then
         codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$APP_BUNDLE/Contents/smartctl/smartctl"

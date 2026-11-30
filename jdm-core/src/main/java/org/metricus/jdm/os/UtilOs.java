@@ -9,7 +9,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.Smart;
 
 

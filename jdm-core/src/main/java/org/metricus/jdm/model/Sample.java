@@ -24,10 +24,10 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import jdiskmark.App;
-import org.metricus.jdm.core.BenchmarkRunner;
 
-import static jdiskmark.App.MEGABYTE;
+import org.metricus.jdm.App;
+import org.metricus.jdm.core.BenchmarkRunner;
+import static org.metricus.jdm.App.MEGABYTE;
 import static org.metricus.jdm.model.Benchmark.BlockSequence.RANDOM;
 import org.metricus.jdm.util.Util;
 
@@ -36,10 +36,10 @@ import org.metricus.jdm.util.Util;
  * A unit of IO measurement
  */
 public class Sample {
-    
+
     static final DecimalFormat DF = new DecimalFormat("###.###");
     public enum Type { READ, WRITE; }
-    
+
     @JsonIgnore
     Type type;
     int sampleNum = 0;     // x-axis
@@ -50,48 +50,48 @@ public class Sample {
     double cumStdDev = 0;
     double accessTimeMs;
     double cumAccTimeMs;
-        
+
     // needed for jackson
     public Sample() {}
-    
+
     public Sample(Type type, int sampleNumber) {
         this.type = type;
         sampleNum = sampleNumber;
     }
-    
+
     @Override
     public String toString() {
-        return "Sample(" + type + "): " + sampleNum + " bwMBs=" + getBwMbSecDisplay() 
+        return "Sample(" + type + "): " + sampleNum + " bwMBs=" + getBwMbSecDisplay()
                 + " avg=" + getAvgDisplay() + " accessTimeMs=" + accessTimeMs;
     }
-    
+
     // getters and setters
-    
+
     public Type getType() { return type; }
     public void setType(Type type) { this.type = type; }
-    
+
     @JsonProperty("sn") // sample number
     public int getSampleNum() { return sampleNum; }
     public void setSampleNum(int number) { sampleNum = number; }
-    
+
     // bandwidth statistics
-    
+
     @JsonProperty("bw") // bandwidth
     @JsonSerialize(using = RoundingSerializer.class)
     public double getBwMbSec() { return bwMbSec; }
     public void setBwMbSec(double bwMb) { bwMbSec = bwMb; }
-    
+
     @JsonProperty("bt") // bandwidth trend
     @JsonAlias({"bwt", "bt"})
     @JsonSerialize(using = RoundingSerializer.class)
-    public double getAvg() { return cumAvg; }    
+    public double getAvg() { return cumAvg; }
     public void setAvg(double avg) { cumAvg = avg; }
 
     @JsonProperty("mx") // bandwidth maximum
     @JsonSerialize(using = RoundingSerializer.class)
     public double getMax() { return cumMax; }
     public void setMax(double max) { cumMax = max; }
-    
+
     @JsonProperty("mn") // bandwidth minimum
     @JsonSerialize(using = RoundingSerializer.class)
     public double getMin() { return cumMin; }
@@ -103,12 +103,12 @@ public class Sample {
     public void setStdDev(double stdDev) { cumStdDev = stdDev; }
 
     // access time statistics
-    
+
     @JsonProperty("la") // latency
     @JsonSerialize(using = RoundingSerializer.class)
     public double getAccessTimeMs() { return accessTimeMs; }
     public void setAccessTimeMs(double accessTime) { accessTimeMs = accessTime; }
-    
+
     @JsonProperty("lt") // latency trend
     @JsonAlias({"lat", "lt"})
     @JsonSerialize(using = RoundingSerializer.class)
@@ -132,7 +132,7 @@ public class Sample {
     public String getMinDisplay() {
         return DF.format(cumMin);
     }
-    
+
     @JsonIgnore
     public File getTestFile(BenchmarkRunner bRunner) {
         if (App.multiFile) {
@@ -142,13 +142,13 @@ public class Sample {
         String name = (part == 0) ? "testdata.jdm" : "testdata.part" + part + ".jdm";
         return new File(bRunner.getConfig().getTestDir() + File.separator + name);
     }
-    
+
     /** Start of this sample's region; in single-file mode each sample has its own region. */
     long regionOffset(long blockSize, int numOfBlocks, BenchmarkRunner bRunner) {
         if (App.multiFile) return 0;
         return (long) bRunner.regionInFile(sampleNum) * numOfBlocks * blockSize;
     }
-    
+
     /** Reports a failed sample; the operation aborts instead of recording 0 MB/s (#253). */
     private UncheckedIOException sampleFailed(String action, File testFile, IOException e) {
         String msg = action + " failed for sample " + sampleNum + " on " + testFile + ": "
@@ -157,7 +157,7 @@ public class Sample {
         App.err(msg);
         return new UncheckedIOException(msg, e);
     }
-    
+
     // pre jdk 25 io api
     public void measureWriteLegacy(long blockSize, int numOfBlocks, byte[] blockArr, BenchmarkRunner bRunner) {
         File testFile = getTestFile(bRunner);
@@ -191,7 +191,7 @@ public class Sample {
         double mbWritten = (double) totalBytesWrittenInSample / (double) MEGABYTE;
         bwMbSec = mbWritten / sec;
     }
-    
+
     // pre jdk 25 io api
     public void measureReadLegacy(long blockSize, int numOfBlocks, byte[] blockArr, BenchmarkRunner bRunner) {
         File testFile = getTestFile(bRunner);
@@ -222,14 +222,14 @@ public class Sample {
         double mbRead = (double) totalBytesReadInMark / (double) MEGABYTE;
         bwMbSec = mbRead / sec;
     }
-    
+
     public void measureWrite(long blockSize, int numOfBlocks, BenchmarkRunner bRunner) {
         long totalBytesWritten = 0;
         long byteAlignment = bRunner.getEffectiveAlignment();
         File testFile = getTestFile(bRunner);
         long base = regionOffset(blockSize, numOfBlocks, bRunner);
         long startTime = System.nanoTime();
-        
+
         Set<OpenOption> options = new HashSet<>();
         options.add(StandardOpenOption.WRITE);
         options.add(StandardOpenOption.CREATE);
@@ -245,7 +245,7 @@ public class Sample {
         } catch (UnsupportedOperationException | IOException e) {
             initialFc = openFallbackOrAbort(testFile, options, e, bRunner);
         }
-        
+
         // Direct I/O is only blamed when the buffered retry succeeds (#253)
         IOException directError = null;
         retry:
@@ -288,7 +288,7 @@ public class Sample {
         double sec = (double) elapsedTimeNs / 1_000_000_000d;
         bwMbSec = (double) totalBytesWritten / (double) MEGABYTE / sec;
     }
-    
+
 public void prepareRead(long blockSize, int numOfBlocks, BenchmarkRunner bRunner) {
     File testFile = getTestFile(bRunner);
     long base = regionOffset(blockSize, numOfBlocks, bRunner);
@@ -345,27 +345,27 @@ private RuntimeException prepFailed(File testFile, Exception e) {
     Logger.getLogger(Sample.class.getName()).log(Level.SEVERE, "Prep failed", e);
     return new RuntimeException("Read preparation failed for: " + testFile.getName(), e);
 }
-    
+
     public void measureRead(long blockSize, int numOfBlocks, BenchmarkRunner bRunner) {
         long totalBytesRead = 0;
         File testFile = getTestFile(bRunner);
         long base = regionOffset(blockSize, numOfBlocks, bRunner);
         long startTime = System.nanoTime();
         long byteAlignment = bRunner.getEffectiveAlignment();
-        
+
         Set<OpenOption> options = new HashSet<>();
         options.add(StandardOpenOption.READ);
         if (App.directEnable) {
             options.add(ExtendedOpenOption.DIRECT); // non-standard api
         }
-        
+
         FileChannel initialFc = null;
         try {
             initialFc = FileChannel.open(testFile.toPath(), options);
         } catch (UnsupportedOperationException | IOException e) {
             initialFc = openFallbackOrAbort(testFile, options, e, bRunner);
         }
-        
+
         // Direct I/O is only blamed when the buffered retry succeeds (#253)
         IOException directError = null;
         retry:

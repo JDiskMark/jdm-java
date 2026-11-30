@@ -27,11 +27,11 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.DiskUsageInfo;
 import org.metricus.jdm.core.DriveChecker;
 import org.metricus.jdm.util.DriveDetailsCache;
-
 import org.metricus.jdm.os.UtilOs;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.util.Util;

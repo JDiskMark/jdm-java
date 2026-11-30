@@ -12,10 +12,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
-import jdiskmark.App;
+import org.metricus.jdm.App;
+import org.metricus.jdm.App.IoEngine;
 import org.metricus.jdm.model.Benchmark.BenchmarkType;
 import org.metricus.jdm.model.Benchmark.BlockSequence;
-import jdiskmark.App.IoEngine;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.core.GcDetector;
@@ -26,16 +26,16 @@ public class RunBenchmarkCommand implements Callable<Integer> {
 
     public static final String ANSI_HIDE_CURSOR = "\u001b[?25l";
     public static final String ANSI_SHOW_CURSOR = "\u001b[?25h";
-    
+
     // --- PICOCLI INJECTION ---
-    @Spec 
+    @Spec
     CommandLine.Model.CommandSpec spec;
-    
+
     // --- Profile selection ---
-    
+
     @Option(names = {"-p", "--profile"},
         // This forces the help menu to show the actual Enum constants
-        completionCandidates = ProfileCandidates.class, 
+        completionCandidates = ProfileCandidates.class,
         description = "Profile: ${COMPLETION-CANDIDATES}. (Default: ${DEFAULT-VALUE})",
         defaultValue = "QUICK_TEST")
     BenchmarkProfile profile;
@@ -45,12 +45,12 @@ public class RunBenchmarkCommand implements Callable<Integer> {
         ProfileCandidates() {
             super(Arrays.stream(BenchmarkProfile.values())
                         .map(Enum::name)
-                        .collect(Collectors.toList())); 
+                        .collect(Collectors.toList()));
         }
     }
-    
+
     // --- Profile Workload Definition ---
-    
+
 @Option(names = {"-t", "--type"},
             completionCandidates = TypeCandidates.class,
             description = "Benchmark type: ${COMPLETION-CANDIDATES}. (Profile default used if not specified)",
@@ -63,12 +63,12 @@ public class RunBenchmarkCommand implements Callable<Integer> {
         }
     }
 
-    @Option(names = {"-T", "--threads"}, 
+    @Option(names = {"-T", "--threads"},
             description = "Number of threads to use for testing. (Profile default used if not specified)",
             defaultValue = "1")
     int numOfThreads;
 
-    @Option(names = {"-o", "--order"}, 
+    @Option(names = {"-o", "--order"},
             completionCandidates = OrderCandidates.class,
             description = "Block order: ${COMPLETION-CANDIDATES}. (Profile default used if not specified)",
             defaultValue = "SEQUENTIAL")
@@ -138,29 +138,29 @@ public class RunBenchmarkCommand implements Callable<Integer> {
     @Option(names = {"-m", "--multi-file"},
             description = "Create a new file for every sample instead of using one large file.")
     boolean multiFile = false;
-    
+
     // --- Environmental and Persistance ---
-    
+
     @Option(names = {"-l", "--location"},
             description = "The directory path where test files will be created.",
             defaultValue = "${user.home}")
     File locationDir;
-    
+
     @Option(names = {"-e", "--export"},
             description = "The output file to export benchmark results in json format.")
     File exportPath;
 
     @Option(names = {"-s", "--save"}, description = "Enable saving the benchmark results to the database.")
     boolean save = false;
-    
+
     @Option(names = {"-c", "--clean"}, description = "Remove existing JDiskMark data directory before starting.")
     boolean autoRemoveData = false;
 
     // --- Utility and Diagnostics ---
-    
+
     @Option(names = {"-h", "--help"}, usageHelp = true, description = "Display this help and exit.")
     boolean helpRequested;
-    
+
     @Option(names = {"-v", "--verbose"}, description = "Enable detailed logging.")
     boolean verbose = false;
 
@@ -184,7 +184,7 @@ public class RunBenchmarkCommand implements Callable<Integer> {
         if (pr.hasMatchedOption("--alignment"))    App.sectorAlignment = sectorAlignment;
         if (pr.hasMatchedOption("--multi-file"))   App.multiFile = multiFile;
     }
-    
+
     @Override
     public Integer call() {
         if (helpRequested) {
@@ -217,14 +217,14 @@ public class RunBenchmarkCommand implements Callable<Integer> {
             if (App.verbose) {
                 System.out.println("--- Starting JDiskMark Benchmark (CLI) ---");
             }
-            
+
             App.init();
-            
+
             if (App.verbose) {
                 System.out.println(App.getConfigString());
                 System.out.println("Benchmark initiated successfully. Starting execution...");
             }
-            
+
             try {
                 System.out.print(ANSI_HIDE_CURSOR);
                 App.startBenchmark();
@@ -233,7 +233,7 @@ public class RunBenchmarkCommand implements Callable<Integer> {
                 System.out.print(ANSI_SHOW_CURSOR);
             }
             return App.benchmark != null ? 0 : 1;
-            
+
         } catch (RuntimeException e) {
             System.err.println("Error running benchmark: " + e.getMessage());
             Logger.getLogger(RunBenchmarkCommand.class.getName()).log(Level.SEVERE, "Trace:", e);

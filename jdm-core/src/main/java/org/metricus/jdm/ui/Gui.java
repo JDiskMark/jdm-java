@@ -1,11 +1,5 @@
 package org.metricus.jdm.ui;
 
-import org.metricus.jdm.model.Smart;
-import org.metricus.jdm.model.Sample;
-import org.metricus.jdm.model.SmartSnapshot;
-import org.metricus.jdm.model.BenchmarkConfig;
-import org.metricus.jdm.model.BenchmarkOperation;
-import org.metricus.jdm.model.Benchmark;
 import com.formdev.flatlaf.FlatLaf;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -33,11 +27,6 @@ import static javax.swing.SwingWorker.StateValue.DONE;
 import static javax.swing.SwingWorker.StateValue.STARTED;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
-import jdiskmark.App;
-import org.metricus.jdm.core.BenchmarkRunner;
-import org.metricus.jdm.util.Portal;
-import org.metricus.jdm.model.RenderFrequencyMode;
-import org.metricus.jdm.os.SmartEscalation;
 import org.jfree.chart.ChartMouseEvent;
 import org.jfree.chart.ChartMouseListener;
 import org.jfree.chart.ChartPanel;
@@ -59,19 +48,30 @@ import org.jfree.chart.ui.HorizontalAlignment;
 import org.jfree.chart.ui.RectangleEdge;
 import org.jfree.chart.ui.RectangleInsets;
 
+import org.metricus.jdm.App;
+import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.model.RenderFrequencyMode;
 import org.metricus.jdm.model.Benchmark.IOMode;
+import org.metricus.jdm.model.Smart;
+import org.metricus.jdm.model.Sample;
+import org.metricus.jdm.model.SmartSnapshot;
+import org.metricus.jdm.model.BenchmarkConfig;
+import org.metricus.jdm.model.BenchmarkOperation;
+import org.metricus.jdm.model.Benchmark;
 import static org.metricus.jdm.model.Benchmark.IOMode.READ;
 import static org.metricus.jdm.model.Benchmark.IOMode.WRITE;
+import org.metricus.jdm.os.SmartEscalation;
 import org.metricus.jdm.os.UtilOs;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsMac;
 import org.metricus.jdm.os.UtilsWin;
+import org.metricus.jdm.util.Portal;
 
 /**
  * Store GUI references for easy access
  */
 public final class Gui {
-    
+
     // display settings
     public static Theme theme = Theme.DARK;
     public static Palette palette = Palette.BETA_DARK;
@@ -286,7 +286,7 @@ public final class Gui {
         App.msg("Loaded " + benchmark.getDriveInfo().getDriveModel()
                 + " benchmark from " + benchmark.getStartTimeString());
     }
-    
+
     public static void updateProgress() {
         if (progressBar == null) return;
         progressBar.setString(String.valueOf(App.targetBenchmarkTxSizeKb()));
@@ -606,14 +606,14 @@ public final class Gui {
 
 
     /**
-     * Handles progress and state updates from the SwingWorker 
+     * Handles progress and state updates from the SwingWorker
      * and updates the progress bar accordingly.
      */
     public static class WorkerProgressListener implements PropertyChangeListener {
         @Override
         public void propertyChange(PropertyChangeEvent event) {
             long targetSize = App.targetBenchmarkTxSizeKb();
-            
+
             switch (event.getPropertyName()) {
                 case "progress" -> {
                     int value = (Integer) event.getNewValue();
@@ -626,7 +626,7 @@ public final class Gui {
                     String targetTxSize = String.valueOf(App.targetBenchmarkTxSizeKb());
                     switch ((StateValue)event.getNewValue()) {
                         case STARTED -> Gui.progressBar.setString("0 / " + targetTxSize);
-                        case DONE -> { 
+                        case DONE -> {
                             progressBar.setString(targetTxSize);
                             progressBar.setValue(100);
                         }
@@ -635,15 +635,15 @@ public final class Gui {
             }
         }
     }
-    
+
     public static void resetProgressBar() {
         progressBar.setString(String.valueOf(App.targetBenchmarkTxSizeKb()));
         progressBar.setValue(0);
     }
-    
+
     public static void init() {
         theme.configureLaf();
-        
+
         mainFrame = new MainFrame();
 
         // Embed the menu bar into the FlatLaf custom title bar (VS Code style) on
@@ -893,16 +893,16 @@ public final class Gui {
     public static void updateChartPanelStyle() {
         // correct the parenthesis from being below vertical centering
         chart.getTitle().setFont(new Font("Verdana", Font.BOLD, 17));
-        
+
         foregroundColor = UIManager.getColor("Label.foreground");
         if (foregroundColor == null) foregroundColor = Color.LIGHT_GRAY;
-        
+
         setChartTitleBasePaint(foregroundColor);
         Color bgColor = UIManager.getColor("Panel.background");
         chart.setBackgroundPaint(bgColor);
-        
+
         // Style the Axis (Labels and Tick Marks)
-        
+
         // Bandwidth Axis (Left)
         bwAxis.setLabelPaint(foregroundColor);
         bwAxis.setTickLabelPaint(foregroundColor);
@@ -930,26 +930,26 @@ public final class Gui {
         }
         updateBadgeThemeColors();
     }
-    
+
     public static javax.swing.JPanel createChartPanel() {
-        
+
         wSeries = new XYSeries("Write Sample");
         wAvgSeries = new XYSeries("Write Trend");
         wMaxSeries = new XYSeries("Write Max");
         wMinSeries = new XYSeries("Write Min");
         wDrvAccess = new XYSeries("Write Latency");
-        
+
         rSeries = new XYSeries("Read Sample");
         rAvgSeries = new XYSeries("Read Trend");
         rMaxSeries = new XYSeries("Read Max");
         rMinSeries = new XYSeries("Read Min");
         rDrvAccess = new XYSeries("Read Latency");
-        
+
         wUpperBand = new XYSeries("Write Upper Band");
         wLowerBand = new XYSeries("Write Lower Band");
         rUpperBand = new XYSeries("Read Upper Band");
         rLowerBand = new XYSeries("Read Lower Band");
-        
+
         // primary dataset mapped against the bw axis
         XYSeriesCollection bwDataset = new XYSeriesCollection();
         bwDataset.addSeries(wSeries);
@@ -960,12 +960,12 @@ public final class Gui {
         bwDataset.addSeries(rAvgSeries);
         bwDataset.addSeries(rMaxSeries);
         bwDataset.addSeries(rMinSeries);
-        
+
         // secondary dataset mapped against ns to show disk access time
         XYSeriesCollection msDataset = new XYSeriesCollection();
         msDataset.addSeries(wDrvAccess);
         msDataset.addSeries(rDrvAccess);
-        
+
         // volatility band datasets (separate for write and read)
         XYSeriesCollection wBandDataset = new XYSeriesCollection();
         wBandDataset.addSeries(wUpperBand);
@@ -973,7 +973,7 @@ public final class Gui {
         XYSeriesCollection rBandDataset = new XYSeriesCollection();
         rBandDataset.addSeries(rUpperBand);
         rBandDataset.addSeries(rLowerBand);
-        
+
         // setup plot
         XYPlot plot = new XYPlot();
         plot.setBackgroundPaint(Color.DARK_GRAY.darker());
@@ -982,12 +982,12 @@ public final class Gui {
         plot.setDataset(1, msDataset);
         plot.setDataset(2, wBandDataset);
         plot.setDataset(3, rBandDataset);
-        
+
         //customize the plot with renderers and axis
         bwRenderer = new XYLineAndShapeRenderer(true, false);
         bwRenderer.setDrawSeriesLineAsPath(true);
         msRenderer = new XYLineAndShapeRenderer(true, false);
-        
+
         // disable lines and enable shapes
         msRenderer.setSeriesLinesVisible(0, false);
         msRenderer.setSeriesLinesVisible(1, false);
@@ -997,11 +997,11 @@ public final class Gui {
         msRenderer.setSeriesShape(1, s1);
         msRenderer.setSeriesShapesVisible(0, true);
         msRenderer.setSeriesShapesVisible(1, true);
-        
+
         // link renderers to the plot
         plot.setRenderer(0, bwRenderer);
         plot.setRenderer(1, msRenderer);
-        
+
         // volatility band renderers (translucent filled regions)
         wBandRenderer = new XYDifferenceRenderer(new Color(200, 200, 200, 50),
                 new Color(200, 200, 200, 50), false);
@@ -1021,40 +1021,40 @@ public final class Gui {
         rBandRenderer.setSeriesVisibleInLegend(1, false);
         plot.setRenderer(2, wBandRenderer);
         plot.setRenderer(3, rBandRenderer);
-        
+
         // y axis on the left
         bwAxis = new NumberAxis("Bandwidth (MB/s)");
         bwAxis.setAutoRangeIncludesZero(false);
-        
+
         // y axis on the right
         msAxis = new NumberAxis("Latency (ms)");
         msAxis.setAutoRange(true);
         msAxis.setAutoRangeIncludesZero(false);
-        
+
         // x axis on the bottom
         sampleAxis = new NumberAxis();
         sampleAxis.setNumberFormatOverride(NumberFormat.getNumberInstance());
         sampleAxis.setAutoRangeIncludesZero(false);
-        
+
         // link the axis to the plot
         plot.setRangeAxis(0, bwAxis);
         plot.setRangeAxis(1, msAxis);
         plot.setDomainAxis(sampleAxis);
-        
+
         // configure the locations
         plot.setDomainAxisLocation(AxisLocation.BOTTOM_OR_RIGHT);
         plot.setRangeAxisLocation(0, AxisLocation.TOP_OR_LEFT);
         plot.setRangeAxisLocation(1, AxisLocation.BOTTOM_OR_RIGHT);
-        
+
         // add gap between the plot area and axis so they are detached
         plot.setAxisOffset(new RectangleInsets(3, 3, 3, 3));
-        
+
         // Map the data to the appropriate axis
         plot.mapDatasetToRangeAxis(0, 0);
         plot.mapDatasetToRangeAxis(1, 1);
         plot.mapDatasetToRangeAxis(2, 0);
         plot.mapDatasetToRangeAxis(3, 0);
-        
+
         chart = new JFreeChart("", null , plot, false);
 
         // Build a two-row legend: Write items on one line, Read items below.
@@ -1100,9 +1100,9 @@ public final class Gui {
         chart.addSubtitle(combinedLegend);
         chart.addSubtitle(writeLegend);
         chart.addSubtitle(readLegend);
-        
+
         updateChartPanelStyle();
-        
+
         ChartPanel rawChartPanel = new ChartPanel(chart) {
             // Only way to set the size of chart panel
             // ref: http://www.jfree.org/phpBB2/viewtopic.php?p=75516
@@ -1111,7 +1111,7 @@ public final class Gui {
                 return new Dimension(500, 325);
             }
         };
-        
+
         rawChartPanel.addChartMouseListener(new ChartMouseListener() {
             private long lastClickTime = 0;
             @Override
@@ -1392,12 +1392,12 @@ public final class Gui {
             javax.swing.SwingUtilities.invokeLater(update);
         }
     }
-    
+
     public static BenchmarkControlPanel createControlPanel() {
         controlPanel = new BenchmarkControlPanel();
         return controlPanel;
     }
-    
+
     public static void addWriteSample(Sample s) {
         wSeries.add(s.getSampleNum(), s.getBwMbSec());
         wAvgSeries.add(s.getSampleNum(), s.getAvg());
@@ -1416,7 +1416,7 @@ public final class Gui {
         }
         controlPanel.refreshWriteMetrics();
     }
-    
+
     public static void addReadSample(Sample s) {
         rSeries.add(s.getSampleNum(), s.getBwMbSec());
         rAvgSeries.add(s.getSampleNum(), s.getAvg());
@@ -1435,7 +1435,7 @@ public final class Gui {
         }
         controlPanel.refreshReadMetrics();
     }
-    
+
     public static void resetBenchmarkData() {
         wSeries.clear();
         rSeries.clear();
@@ -1473,7 +1473,7 @@ public final class Gui {
     public static void unlockSampleAxis() {
         sampleAxis.setAutoRange(true);
     }
-    
+
     public static void updateBandColors() {
         if (wBandRenderer == null || rBandRenderer == null) return;
         Color wTrend = (Color) bwRenderer.getSeriesPaint(1);
@@ -1491,7 +1491,7 @@ public final class Gui {
         rBandRenderer.setSeriesPaint(0, rEdge);
         rBandRenderer.setSeriesPaint(1, rEdge);
     }
-    
+
     public static void updateLegendAndAxis() {
         bwRenderer.setSeriesVisibleInLegend(0, App.hasWriteOperation());
         bwRenderer.setSeriesVisibleInLegend(1, App.hasWriteOperation());
@@ -1504,14 +1504,14 @@ public final class Gui {
 
         msRenderer.setSeriesVisibleInLegend(0, App.hasWriteOperation() && showDriveAccess);
         msRenderer.setSeriesVisibleInLegend(1, App.hasReadOperation() && showDriveAccess);
-        
+
         boolean splitLegend = showMaxMin && App.hasWriteOperation() && App.hasReadOperation();
         combinedLegend.setVisible(!splitLegend);
         writeLegend.setVisible(splitLegend && App.hasWriteOperation());
         readLegend.setVisible(splitLegend && App.hasReadOperation());
 
         msAxis.setVisible(showDriveAccess);
-        
+
         wBandRenderer.setDefaultSeriesVisible(showVolatilityBand && App.hasWriteOperation());
         rBandRenderer.setDefaultSeriesVisible(showVolatilityBand && App.hasReadOperation());
     }
@@ -1528,21 +1528,21 @@ public final class Gui {
         bwRenderer.setSeriesVisibleInLegend(5, hasRead);
         bwRenderer.setSeriesVisibleInLegend(6, hasRead && showMaxMin);
         bwRenderer.setSeriesVisibleInLegend(7, hasRead && showMaxMin);
-        
+
         msRenderer.setSeriesVisibleInLegend(0, hasWrite && showDriveAccess);
         msRenderer.setSeriesVisibleInLegend(1, hasRead && showDriveAccess);
-        
+
         boolean splitLegend = showMaxMin && hasWrite && hasRead;
         combinedLegend.setVisible(!splitLegend);
         writeLegend.setVisible(splitLegend && hasWrite);
         readLegend.setVisible(splitLegend && hasRead);
 
         msAxis.setVisible(showDriveAccess);
-        
+
         wBandRenderer.setDefaultSeriesVisible(showVolatilityBand && hasWrite);
         rBandRenderer.setDefaultSeriesVisible(showVolatilityBand && hasRead);
     }
-    
+
     // update for a specific operation
     public static void updateLegendAndAxis(BenchmarkOperation o) {
         boolean isWriteTest = o.getIoMode() == IOMode.WRITE;
@@ -1555,21 +1555,21 @@ public final class Gui {
         bwRenderer.setSeriesVisibleInLegend(5, isReadTest);
         bwRenderer.setSeriesVisibleInLegend(6, isReadTest && showMaxMin);
         bwRenderer.setSeriesVisibleInLegend(7, isReadTest && showMaxMin);
-        
+
         msRenderer.setSeriesVisibleInLegend(0, isWriteTest && showDriveAccess);
         msRenderer.setSeriesVisibleInLegend(1, isReadTest && showDriveAccess);
-        
+
         boolean splitLegend = showMaxMin && isWriteTest && isReadTest;
         combinedLegend.setVisible(!splitLegend);
         writeLegend.setVisible(splitLegend && isWriteTest);
         readLegend.setVisible(splitLegend && isReadTest);
 
         msAxis.setVisible(showDriveAccess);
-        
+
         wBandRenderer.setDefaultSeriesVisible(showVolatilityBand && isWriteTest);
         rBandRenderer.setDefaultSeriesVisible(showVolatilityBand && isReadTest);
     }
-    
+
     private static final Logger SMART_LOG = Logger.getLogger(Gui.class.getName());
 
     /** Latest drive title lookup; older lookups are discarded (EDT only). */
@@ -1758,7 +1758,7 @@ public final class Gui {
      * {@link org.metricus.jdm.core.BenchmarkRunner} when "Run SMART with Benchmark" is enabled.
      */
     static public void runSmart() {
-        
+
         if (!App.isSmartSupported()) {
             App.msg("SMART is not available in this packaging context");
             return;
@@ -1768,7 +1768,7 @@ public final class Gui {
         if (App.isWindows() && !App.isAdmin && smartPanel != null) {
             smartPanel.setStatus("A Windows security (UAC) prompt will appear to authorise SMART access...");
         }
-        
+
         if (smartPanel == null || App.locationDir == null) {
             App.msg("smartPanel and locationDir must first be initialized");
             return;
@@ -1942,7 +1942,7 @@ public final class Gui {
             App.err("Failed to save SMART snapshot: " + ex.getMessage());
         }
     }
-    
+
     /**
      * GH-2 need solution for dropping catch
      * @return false if the cache could not be cleared
@@ -1963,12 +1963,12 @@ public final class Gui {
                     /* Revised the drop_caches command so it works. - JSL 2024-01-16 */
                     String message = """
                             Run JDiskMark with sudo to automatically clear the disk cache.
-                            
-                            For a valid READ benchmark please clear the disk cache now 
+
+                            For a valid READ benchmark please clear the disk cache now
                             by using: \"sudo sh -c \'sync; echo 1 > /proc/sys/vm/drop_caches\'\".
-                            
+
                             Press OK to continue when disk cache has been dropped.""";
-                    JOptionPane.showMessageDialog(mainFrame, 
+                    JOptionPane.showMessageDialog(mainFrame,
                             message, "Clear Disk Cache Now",
                             JOptionPane.PLAIN_MESSAGE);
                 }
@@ -1993,7 +1993,7 @@ public final class Gui {
                             sudo purge
 
                             Press OK to continue when disk cache has been cleared.""";
-                    JOptionPane.showMessageDialog(mainFrame, 
+                    JOptionPane.showMessageDialog(mainFrame,
                             message, "Clear Disk Cache Now",
                             JOptionPane.PLAIN_MESSAGE);
                 }
@@ -2017,16 +2017,16 @@ public final class Gui {
                         Unable to find EmptyStandbyList.exe. This must be
                         present in the install directory for the disk cache
                         to be automatically cleared.
-                        
+
                         For valid READ benchmarks please clear the disk cache by
                         using EmptyStandbyList.exe or RAMMap.exe utilities.
 
                         Press OK to continue when disk cache has been cleared.
                         """;
-                JOptionPane.showMessageDialog(mainFrame, 
+                JOptionPane.showMessageDialog(mainFrame,
                         message, "Missing Disk Cache Utility",
                         JOptionPane.WARNING_MESSAGE);
-                
+
             } else {
                 // not admin: clear through the elevated SMART agent, UAC once per session (#258)
                 UtilOs.CacheDropResult winResult = UtilOs.dropCacheElevated();
@@ -2043,7 +2043,7 @@ public final class Gui {
                         Press OK to continue when disk cache has been cleared.""";
                 String devHint = SmartEscalation.untrustedAgentHint();
                 if (devHint != null) message += "\n\n" + devHint;
-                JOptionPane.showMessageDialog(mainFrame, 
+                JOptionPane.showMessageDialog(mainFrame,
                         message, "Clear Disk Cache Now",
                         JOptionPane.PLAIN_MESSAGE);
             }
@@ -2061,13 +2061,13 @@ public final class Gui {
         }
         return true;
     }
-    
+
     static public void loadBenchmark(Benchmark benchmark) {
         resetBenchmarkData();
         setDisplayedBenchmarkTitle(benchmark);
 
         updateLegendAndAxis(benchmark);
-        
+
         // benchmark data
         App.benchmarkType = benchmark.getConfig().getBenchmarkType();
         App.numOfBlocks = benchmark.getConfig().getNumBlocks();
@@ -2096,10 +2096,10 @@ public final class Gui {
                            benchmark.getConfig().getSectorAlignment(), benchmark.getRenderMode(),
                            benchmark.getConfig().getIoEngine(), benchmark.getConfig().getMultiFileEnabled());
         runOnEdt(Gui::applyBadgeHighlights);
-        
+
         // operation data
         for (BenchmarkOperation operation : benchmark.getOperations()) {
-            
+
             ArrayList<Sample> samples = operation.getSamples();
             for (Sample s : samples) {
                 switch (operation.getIoMode()) {
@@ -2114,7 +2114,7 @@ public final class Gui {
                     App.rMin = operation.getMin();
                     App.rAcc = operation.getLatency();
                     App.rIops = operation.getIops();
-                    controlPanel.refreshReadMetrics();                
+                    controlPanel.refreshReadMetrics();
                 }
                 case WRITE -> {
                     App.wAvg = operation.getBandwidth();
@@ -2128,8 +2128,8 @@ public final class Gui {
         }
         resetProgressBar();
     }
-    
-    static public void loadOperation(BenchmarkOperation operation) {        
+
+    static public void loadOperation(BenchmarkOperation operation) {
         Benchmark benchmark = operation.getBenchmark();
         resetBenchmarkData();
         updateLegendAndAxis(operation);
@@ -2174,7 +2174,7 @@ public final class Gui {
                 App.rMin = operation.getMin();
                 App.rAcc = operation.getLatency();
                 App.rIops = operation.getIops();
-                controlPanel.refreshReadMetrics();                
+                controlPanel.refreshReadMetrics();
             }
             case WRITE -> {
                 App.wAvg = operation.getBandwidth();
@@ -2201,7 +2201,7 @@ public final class Gui {
         selFrame.setLocationRelativeTo(mainFrame);
         selFrame.setVisible(true);
     }
-    
+
     // reload the graph
     public static void singleOpTrigReloadGraph() {
         if (Gui.showSingleOp && App.operation != null) {

@@ -1,12 +1,12 @@
 package org.metricus.jdm.core;
 
-import org.metricus.jdm.core.BenchmarkRunner;
 import java.io.File;
 import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import jdiskmark.App;
 
+import org.metricus.jdm.App;
+import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.util.LockedTestData;
 
 /**
@@ -44,7 +44,7 @@ public class DriveChecker {
     }
 
     /**
-     * Validates a target directory for benchmarking by checking if "jdm-data" 
+     * Validates a target directory for benchmarking by checking if "jdm-data"
      * folder is missing and checking read/write permissions.
      * @param targetLocation location to validate
      * @return the check result
