@@ -2,8 +2,6 @@ package org.metricus.jdm.ui;
 
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.Benchmark;
-import org.metricus.jdm.ui.CenterTableCellRenderer;
-import org.metricus.jdm.ui.OperationTableSelectionListener;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.LinkedList;
@@ -34,8 +32,8 @@ public class BenchmarkPanel extends javax.swing.JPanel {
     OperationTableSelectionListener selectionListener = new OperationTableSelectionListener(runTable);
     runTable.getSelectionModel().addListSelectionListener(selectionListener);
 
-    // center align cells 3 - 12
-    for (int i = 3; i <= 12; i++) {
+    // center align cells 3 - last
+    for (int i = 3; i < runTable.getColumnCount(); i++) {
         TableColumn c = runTable.getColumnModel().getColumn(i);
         c.setCellRenderer(new CenterTableCellRenderer());
     }
@@ -72,11 +70,11 @@ public class BenchmarkPanel extends javax.swing.JPanel {
 
             },
             new String [] {
-                "ID", "Drive Model", "Profile", "Type", "Order", "Qty", "Blocks", "Thread", "Start Time", "Elapsed", "Lat", "IOPS", "BW (MB/s)"
+                "ID", "Drive Model", "Profile", "Type", "Order", "Qty", "Blocks", "Thread", "Start Time", "Lat", "IOPS", "BW (MB/s)"
             }
         ) {
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false, false, false, false, false
             };
 
             public boolean isCellEditable(int rowIndex, int columnIndex) {
@@ -97,11 +95,10 @@ public class BenchmarkPanel extends javax.swing.JPanel {
             runTable.getColumnModel().getColumn(7).setPreferredWidth(45);
             runTable.getColumnModel().getColumn(7).setMaxWidth(45);
             runTable.getColumnModel().getColumn(8).setPreferredWidth(80);
-            runTable.getColumnModel().getColumn(9).setPreferredWidth(15);
-            runTable.getColumnModel().getColumn(10).setPreferredWidth(10);
-            runTable.getColumnModel().getColumn(11).setPreferredWidth(20);
-            runTable.getColumnModel().getColumn(12).setResizable(false);
-            runTable.getColumnModel().getColumn(12).setPreferredWidth(32);
+            runTable.getColumnModel().getColumn(9).setPreferredWidth(10);
+            runTable.getColumnModel().getColumn(10).setPreferredWidth(20);
+            runTable.getColumnModel().getColumn(11).setResizable(false);
+            runTable.getColumnModel().getColumn(11).setPreferredWidth(32);
         }
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
@@ -146,7 +143,6 @@ public class BenchmarkPanel extends javax.swing.JPanel {
                         o.getBlocksDisplay(),
                         o.getNumThreads(),
                         o.getStartTimeString(),
-                        o.getDuration(),
                         o.getAccTimeDisplay(),
                         o.getIopsDisplay(),
                         o.getBwAvgDisplay(),

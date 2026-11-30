@@ -10,6 +10,7 @@ Categories=Utility;System;
 Keywords=disk;benchmark;performance;storage;speed;
 # JDiskMark is a Java Swing app — it runs through XWayland on Wayland
 # compositors. The Flatpak sandbox does NOT rewrite WM_CLASS for X11/XWayland
-# apps, so the compositor sees the value jpackage sets: jdiskmark-App.
+# apps, so the compositor sees the WM_CLASS Java derives from the main class
+# (org.metricus.jdm.App -> org-metricus-jdm-App); update this if it moves.
 # (The Flatpak app-id net.jdiskmark.JDiskMark is only used for native Wayland.)
-StartupWMClass=jdiskmark-App
+StartupWMClass=org-metricus-jdm-App

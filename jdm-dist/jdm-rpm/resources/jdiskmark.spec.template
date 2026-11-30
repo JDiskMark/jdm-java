@@ -109,7 +109,7 @@ package_type=rpm
 DESKTOP=/opt/jdiskmark/lib/jdiskmark-jdiskmark.desktop
 if [ -f "$DESKTOP" ]; then
   sed -i 's|^Name=jdiskmark$|Name=JDiskMark|' "$DESKTOP"
-  sed -i '/^Categories=/a StartupWMClass=jdiskmark-App' "$DESKTOP"
+  sed -i '/^Categories=/a StartupWMClass=org-metricus-jdm-App' "$DESKTOP"
   sed -i '/^Categories=/a Keywords=disk;benchmark;performance;storage;speed;' "$DESKTOP"
   sed -i '/^Categories=/a GenericName=Disk Benchmark' "$DESKTOP"
   xdg-desktop-menu install "$DESKTOP"
