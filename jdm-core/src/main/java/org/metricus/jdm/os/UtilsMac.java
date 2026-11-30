@@ -537,9 +537,9 @@ public final class UtilsMac {
      * (e.g. {@code "3.2 Gen 1"}, {@code "3.2 Gen 2"}), or {@code null} when
      * the device is not USB-attached or no generation string is found.
      *
-     * <p>Parses the {@code Device / Media Name:} field from {@code diskutil info}
-     * on the whole disk (e.g. {@code "SanDisk 3.2Gen1"}) — the only source
-     * available without admin/IOKit access.
+     * <p>Reads the negotiated link speed from {@code ioreg -r -c IOUSBHostDevice -l}
+     * and falls back to the {@code Device / Media Name:} field from
+     * {@code diskutil info} (e.g. {@code "SanDisk 3.2Gen1"}).
      *
      * @param path any path on the target volume
      * @return USB version string or {@code null}
@@ -549,6 +549,15 @@ public final class UtilsMac {
         if (partition == null) return null;
         String wholeDisk = getWholeDeviceName(partition);
         if (wholeDisk == null) return null;
+
+        String physicalDisk = resolvePhysicalWholeDisk(wholeDisk);
+        List<String> ioregLines = runCommandLines("ioreg", "-r", "-c", "IOUSBHostDevice", "-l");
+        String version = parseUsbVersionFromIoreg(ioregLines, physicalDisk);
+        if (version == null && !physicalDisk.equals(wholeDisk)) {
+            version = parseUsbVersionFromIoreg(ioregLines, wholeDisk);
+        }
+        if (version != null) return version;
+
         for (String line : runDiskutilInfo("/dev/" + wholeDisk)) {
             if (line.contains("Device / Media Name:")) {
                 String name = line.split("Device / Media Name:")[1].trim();
@@ -640,6 +649,80 @@ public final class UtilsMac {
             }
         }
         return null;
+    }
+
+    /**
+     * Parses {@code ioreg -r -c IOUSBHostDevice -l} output to find the negotiated
+     * USB link speed of the device owning {@code targetWholeDisk}, using
+     * {@code UsbLinkSpeed} (bits/s) or, if absent, {@code Device Speed}.
+     */
+    public static String parseUsbVersionFromIoreg(List<String> lines, String targetWholeDisk) {
+        if (lines == null || targetWholeDisk == null || targetWholeDisk.isBlank()) {
+            return null;
+        }
+        Pattern linkSpeedPattern = Pattern.compile("\"UsbLinkSpeed\"\\s*=\\s*(\\d+)");
+        Pattern deviceSpeedPattern = Pattern.compile("\"Device Speed\"\\s*=\\s*(\\d+)");
+        Pattern bsdPattern = Pattern.compile("\"BSD Name\"\\s*=\\s*\"([^\"]+)\"");
+
+        String currentVersion = null;
+        boolean fromLinkSpeed = false;
+        for (String line : lines) {
+            if (line.contains("<class IOUSBHostDevice,")) {
+                currentVersion = null;
+                fromLinkSpeed = false;
+                continue;
+            }
+            Matcher lm = linkSpeedPattern.matcher(line);
+            if (lm.find()) {
+                String v = usbVersionFromLinkSpeed(lm.group(1));
+                if (v != null) {
+                    currentVersion = v;
+                    fromLinkSpeed = true;
+                }
+                continue;
+            }
+            Matcher dm = deviceSpeedPattern.matcher(line);
+            if (dm.find()) {
+                if (!fromLinkSpeed) {
+                    currentVersion = usbVersionFromDeviceSpeed(dm.group(1));
+                }
+                continue;
+            }
+            Matcher bm = bsdPattern.matcher(line);
+            if (bm.find()) {
+                String bsdName = bm.group(1).trim();
+                if ((bsdName.equals(targetWholeDisk) || bsdName.startsWith(targetWholeDisk + "s"))
+                        && currentVersion != null) {
+                    return currentVersion;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String usbVersionFromLinkSpeed(String bitsPerSecond) {
+        try {
+            long bps = Long.parseLong(bitsPerSecond);
+            if (bps == 1_500_000L || bps == 12_000_000L) return "1.1";
+            if (bps == 480_000_000L) return "2.0";
+            if (bps == 5_000_000_000L) return "3.2 Gen 1";
+            if (bps == 10_000_000_000L) return "3.2 Gen 2";
+            if (bps == 20_000_000_000L) return "3.2 Gen 2x2";
+            return null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String usbVersionFromDeviceSpeed(String code) {
+        return switch (code) {
+            case "0", "1" -> "1.1";
+            case "2" -> "2.0";
+            case "3" -> "3.2 Gen 1";
+            case "4" -> "3.2 Gen 2";
+            case "5" -> "3.2 Gen 2x2";
+            default -> null;
+        };
     }
 
     private static String formatDecimalAsHex4(String decimalStr) {
