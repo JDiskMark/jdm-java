@@ -165,7 +165,7 @@ team members.
 | Language | Java 25 (preview features enabled) |
 | Build system | Maven (migrated from Ant; `build.xml` retained for reference only) |
 | Active development branch | `dev` |
-| Entry point | `jdiskmark.App` |
+| Entry point | `org.metricus.jdm.App` |
 
 ### Module Structure
 

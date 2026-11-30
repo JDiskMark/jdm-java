@@ -60,7 +60,7 @@
                          Installs:
                            /usr/share/jdiskmark/jdiskmark.jar  (fat jar, all deps bundled)
                            /usr/bin/jdiskmark                   (launcher wrapper script)
-                         Depends on system Java (openjdk-21-jre or newer). -->
+                         Depends on system Java (openjdk-25-jre or newer). -->
                     <plugin>
                         <groupId>org.vafer</groupId>
                         <artifactId>jdeb</artifactId>

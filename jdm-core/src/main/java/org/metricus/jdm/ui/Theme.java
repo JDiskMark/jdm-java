@@ -1,6 +1,5 @@
 package org.metricus.jdm.ui;
 
-import jdiskmark.Gui;
 import org.metricus.jdm.ui.theme.DarculaTheme;
 import org.metricus.jdm.ui.theme.DarkTheme;
 import org.metricus.jdm.ui.theme.LightTheme;

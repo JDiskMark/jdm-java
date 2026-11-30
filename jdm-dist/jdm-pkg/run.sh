@@ -4,7 +4,7 @@
 
 #CLASSPATH="$CURRENT_DIR/JDiskMark.jar:$CURRENT_DIR/lib/*"
 
-#java -cp "$CLASSPATH" jdiskmark.App
+#java -cp "$CLASSPATH" org.metricus.jdm.App
 
 
 java -jar jdiskmark.jar

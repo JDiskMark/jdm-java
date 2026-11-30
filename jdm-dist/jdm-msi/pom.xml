@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" 
+<project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
@@ -93,7 +93,7 @@
                                         <argument>--install-dir</argument><argument>${app.name} ${project.version}</argument>
                                         <argument>--input</argument><argument>${project.basedir}/../../jdm-core/target</argument>
                                         <argument>--main-jar</argument><argument>jdm-core-${project.version}.jar</argument>
-                                        <argument>--main-class</argument><argument>jdiskmark.App</argument>
+                                        <argument>--main-class</argument><argument>org.metricus.jdm.App</argument>
                                         <argument>--java-options</argument><argument>${jvm.run.options}</argument>
                                         <argument>--win-menu</argument>
                                         <argument>--win-shortcut</argument>

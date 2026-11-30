@@ -1,7 +1,8 @@
 package org.metricus.jdm.ui.theme;
 
 import java.awt.Color;
-import jdiskmark.App;
+
+import org.metricus.jdm.App;
 import org.metricus.jdm.ui.ThemeDefinition;
 
 public final class DarkTheme implements ThemeDefinition {

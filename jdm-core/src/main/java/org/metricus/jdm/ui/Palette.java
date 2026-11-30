@@ -1,7 +1,6 @@
 package org.metricus.jdm.ui;
 
 import java.awt.Color;
-import jdiskmark.Gui;
 import org.jfree.chart.block.BlockBorder;
 import org.jfree.chart.labels.StandardXYToolTipGenerator;
 import org.jfree.chart.plot.XYPlot;
