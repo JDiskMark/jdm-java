@@ -7,8 +7,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Planned/Proposed
 - [#118](https://github.com/JDiskMark/jdm-java/issues/118) test interlock or OAuth upload
-- refactor package classes
 - custom user profiles, save to profile database
+- cdm compatible benchmarks
+
+## [0.9.3-rc1]
+- #289 refactor code base into metricus packages
 
 ## [0.9.2]
 - #252 include usb vendor id and product id in model number
