@@ -7,6 +7,7 @@
 - the top-right section of the benchmark is the chart
 - the bottom section is the historical list of runs and common status output
 - the Total Tx progress bar below the bottom tabs is visible only on the Benchmark tab or while a non-batch benchmark is running; batch runs use their own progress view. Otherwise it is hidden and its space goes to the bottom tabs (`MainFrame.updateProgressPanelVisibility`)
+- the Batch tab's **Suite** combo (#299) is a shortcut over the profile checkboxes, which stay the source of truth: picking a suite checks exactly its profiles, and hand edits switch the combo to the matching suite or to Custom. Suites are defined in `model.BenchmarkSuite` so the CLI and batch records can reuse them
 
 # Active design trades
 
@@ -63,7 +64,7 @@ JPA embeddables: BenchmarkConfig, BenchmarkDriveInfo, BenchmarkSystemInfo;
 JPA converters: GcRetriedSamplesConverter, SampleAttributeConverter,
 LocalDateTimeAttributeConverter; Jackson-mapped: Sample, Smart,
 BenchmarkProfile, RoundingSerializer; batch data: BatchConfig, BatchEvent,
-BatchResult; persistence access: EM
+BatchResult, BenchmarkSuite; persistence access: EM
 
 Model classes must stay GUI and CLI agnostic: no Swing, and no writes to `App`
 state. `BatchWorker` owns applying a batch profile to `App`.

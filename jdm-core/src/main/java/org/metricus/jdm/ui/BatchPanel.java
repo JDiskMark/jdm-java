@@ -19,6 +19,7 @@ import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
@@ -49,6 +50,7 @@ import org.metricus.jdm.model.BatchResult;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.BenchmarkProfile;
+import org.metricus.jdm.model.BenchmarkSuite;
 import org.metricus.jdm.model.DiskUsageInfo;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.core.DriveChecker;
@@ -82,6 +84,9 @@ public class BatchPanel extends JPanel {
     // Setup card — profiles
     private final List<JCheckBox> profileCheckBoxes = new ArrayList<>();
     private final List<BenchmarkProfile> profileList = new ArrayList<>();
+    private JComboBox<BenchmarkSuite> suiteCombo;
+    // Set while code changes the checkboxes or combo, so their listeners do not echo back (#299)
+    private boolean syncingSuite = false;
     private JSpinner cooldownSpinner;
 
     // Running card
@@ -140,7 +145,7 @@ public class BatchPanel extends JPanel {
         JPanel driveColumn = new JPanel();
         driveColumn.setLayout(new BoxLayout(driveColumn, BoxLayout.Y_AXIS));
 
-        JLabel driveListLabel = new JLabel("Select Drives:");
+        JLabel driveListLabel = new JLabel("Drives:");
         driveListLabel.setAlignmentX(0);
         driveColumn.add(driveListLabel);
         driveColumn.add(Box.createVerticalStrut(4));
@@ -176,9 +181,34 @@ public class BatchPanel extends JPanel {
         JPanel profileColumn = new JPanel();
         profileColumn.setLayout(new BoxLayout(profileColumn, BoxLayout.Y_AXIS));
 
-        JLabel profileLabel = new JLabel("Select Profiles:");
-        profileLabel.setAlignmentX(0);
-        profileColumn.add(profileLabel);
+        // Header row: profiles label in the left half, suite selector left-aligned
+        // at the column's center line (#299)
+        JPanel profileHeader = new JPanel(new java.awt.GridLayout(1, 2, 0, 0));
+        profileHeader.setAlignmentX(0);
+        profileHeader.add(new JLabel("Profiles:"));
+        JPanel suitePanel = new JPanel();
+        suitePanel.setLayout(new BoxLayout(suitePanel, BoxLayout.X_AXIS));
+        suitePanel.add(new JLabel("Suite:"));
+        suitePanel.add(Box.createHorizontalStrut(4));
+        suiteCombo = new JComboBox<>(BenchmarkSuite.values());
+        suiteCombo.setToolTipText("Select a preset set of profiles");
+        suiteCombo.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof BenchmarkSuite s) setToolTipText(s.getDescription());
+                return this;
+            }
+        });
+        suiteCombo.addActionListener(e -> applySelectedSuite());
+        // BoxLayout would otherwise stretch the combo across the half
+        suiteCombo.setMaximumSize(suiteCombo.getPreferredSize());
+        suitePanel.add(suiteCombo);
+        suitePanel.add(Box.createHorizontalGlue());
+        profileHeader.add(suitePanel);
+        profileHeader.setMaximumSize(new Dimension(Integer.MAX_VALUE, profileHeader.getPreferredSize().height));
+        profileColumn.add(profileHeader);
         profileColumn.add(Box.createVerticalStrut(4));
 
         BenchmarkProfile[] defaultProfiles = BenchmarkProfile.getDefaults();
@@ -186,10 +216,12 @@ public class BatchPanel extends JPanel {
             JCheckBox cb = new JCheckBox(bp.getName());
             cb.setAlignmentX(0);
             if (bp == App.activeProfile) cb.setSelected(true);
+            cb.addItemListener(e -> syncSuiteFromCheckboxes());
             profileCheckBoxes.add(cb);
             profileList.add(bp);
             profileColumn.add(cb);
         }
+        syncSuiteFromCheckboxes();
 
         JPanel profileSelectPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 2));
         profileSelectPanel.setAlignmentX(0);
@@ -240,6 +272,36 @@ public class BatchPanel extends JPanel {
         panel.add(centerPanel, BorderLayout.CENTER);
 
         return panel;
+    }
+
+    /** Checks exactly the selected suite's profiles; CUSTOM leaves the checkboxes alone. */
+    private void applySelectedSuite() {
+        if (syncingSuite) return;
+        BenchmarkSuite suite = (BenchmarkSuite) suiteCombo.getSelectedItem();
+        if (suite == null || suite == BenchmarkSuite.CUSTOM) return;
+        syncingSuite = true;
+        try {
+            for (int i = 0; i < profileCheckBoxes.size(); i++) {
+                profileCheckBoxes.get(i).setSelected(suite.getProfiles().contains(profileList.get(i)));
+            }
+        } finally {
+            syncingSuite = false;
+        }
+    }
+
+    /** Shows the suite matching the checked profiles, or Custom when none match. */
+    private void syncSuiteFromCheckboxes() {
+        if (syncingSuite || suiteCombo == null) return;
+        List<BenchmarkProfile> checked = new ArrayList<>();
+        for (int i = 0; i < profileCheckBoxes.size(); i++) {
+            if (profileCheckBoxes.get(i).isSelected()) checked.add(profileList.get(i));
+        }
+        syncingSuite = true;
+        try {
+            suiteCombo.setSelectedItem(BenchmarkSuite.match(checked));
+        } finally {
+            syncingSuite = false;
+        }
     }
 
     // ── Running Card ────────────────────────────────────────────────────────
