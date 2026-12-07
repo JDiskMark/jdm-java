@@ -10,8 +10,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - custom user profiles, save to profile database
 - cdm compatible benchmarks
 
-## [0.9.3-rc1]
+## [0.9.3-rc2]
 - #289 refactor code base into metricus packages
+- #290 macos detect usb link speed via ioreg
+- #299 batch suite selection control
 
 ## [0.9.2]
 - #252 include usb vendor id and product id in model number

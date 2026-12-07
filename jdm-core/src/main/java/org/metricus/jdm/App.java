@@ -1293,7 +1293,7 @@ public class App {
             s.setAvg(wAvg);
             s.setMax(wMax);
             s.setMin(wMin);
-            s.setAccessTimeMs(wAcc);
+            s.setCumAccTimeMs(wAcc);
             // rolling window std dev for volatility band
             int wi = (n - 1) % BAND_WINDOW;
             if (wWindowCount >= BAND_WINDOW) {
@@ -1334,7 +1334,7 @@ public class App {
             s.setAvg(rAvg);
             s.setMax(rMax);
             s.setMin(rMin);
-            s.setAccessTimeMs(rAcc);
+            s.setCumAccTimeMs(rAcc);
             // rolling window std dev for volatility band
             int ri = (n - 1) % BAND_WINDOW;
             if (rWindowCount >= BAND_WINDOW) {
