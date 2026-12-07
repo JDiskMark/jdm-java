@@ -650,7 +650,7 @@ public class BenchmarkRunner {
                         op.setMax(sample.getMax());
                         op.setMin(sample.getMin());
                         op.setBandwidth(sample.getAvg());
-                        op.setLatency(sample.getAccessTimeMs());
+                        op.setLatency(sample.getCumAccTimeMs());
                         op.add(sample);
 
                         listener.onSampleComplete(sample);
