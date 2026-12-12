@@ -147,7 +147,6 @@ public class BenchmarkCallable implements Callable<Benchmark> {
             if (!runner.isCleanupSafe()) {
                 String msg = "Test data in " + App.dataDir + " was kept because benchmark threads were "
                         + "still running; it is removed at the start of the next run.";
-                logger.severe(msg);
                 App.err(msg);
                 return;
             }
@@ -161,7 +160,6 @@ public class BenchmarkCallable implements Callable<Benchmark> {
             if (failure != null) {
                 String msg = "Unable to delete test data: " + failure
                         + (directLockKept ? " (kept Direct I/O: the file is removed when JDiskMark exits)" : "");
-                logger.severe(msg);
                 App.err(msg);
                 Util.removeDirectoryAfterExit(App.dataDir);
             } else if (App.verbose) {

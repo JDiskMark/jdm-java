@@ -137,7 +137,6 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
                 App.blockSizeKb,
                 App.numOfThreads,
                 App.locationDir != null ? App.locationDir.getAbsolutePath() : "(none)");
-        LOG.info(startedMsg);
         if (App.mode == App.Mode.GUI) {
             SwingUtilities.invokeLater(() -> msg(startedMsg));
         } else {
@@ -191,16 +190,15 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         if (!bRunner.isCleanupSafe()) {
             String msg = "Test data in " + dataDir + " was kept because benchmark threads were "
                     + "still running; it is removed at the start of the next run.";
-            LOG.severe(msg);
             App.err(msg);
             return;
         }
         long bytes = directLockKept ? LockedTestData.sizeOf(dataDir) : 0;
         String failure = Util.deleteDirectoryReason(dataDir);
         if (failure != null) {
-            LOG.log(Level.SEVERE, "Unable to delete test data: {0}", failure);
             Util.removeDirectoryAfterExit(dataDir);
             if (directLockKept) {
+                LOG.log(Level.INFO, "Test data delete failed under the Direct I/O lock: {0}", failure);
                 // expected with the JDK Direct I/O lock; explain it once per drive
                 boolean first = LockedTestData.register(App.locationDir, dataDir, bytes);
                 App.warn("Test data in " + dataDir + " stays locked until JDiskMark closes ("
@@ -250,7 +248,6 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
             }
             completedMsg = result.toString();
         }
-        LOG.info(completedMsg);
         if (App.mode == App.Mode.GUI) {
             SwingUtilities.invokeLater(() -> msg(completedMsg));
         } else {
@@ -315,11 +312,9 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
             // Normal cancellation path — no error to report
         } catch (ExecutionException e) {
             if (e.getCause() instanceof CancellationException ce) {
-                LOG.info(ce.getMessage());
                 msg(ce.getMessage());
             } else {
-                LOG.log(Level.SEVERE, "Benchmark failed", e.getCause());
-                App.err("Benchmark failed: " + e.getCause().getMessage());
+                App.err("Benchmark failed: " + e.getCause().getMessage(), e.getCause());
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

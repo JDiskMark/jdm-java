@@ -1938,8 +1938,7 @@ public final class Gui {
             if (smartReportsPanel != null) smartReportsPanel.refresh();
             selectBottomTab(Tabs.BOTTOM_SMART_REPORTS);
         } catch (Exception ex) {
-            SMART_LOG.log(Level.WARNING, "saveCurrentSmartData: failed", ex);
-            App.err("Failed to save SMART snapshot: " + ex.getMessage());
+            App.err("Failed to save SMART snapshot: " + ex.getMessage(), ex);
         }
     }
 

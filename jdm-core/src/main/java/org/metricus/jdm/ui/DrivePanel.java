@@ -689,8 +689,7 @@ public class DrivePanel extends JPanel {
                     infoInterfaceLabel.setText("Interface: " + ((r[7] != null && !r[7].isBlank()) ? r[7] : "—"));
                     infoSectorSizeLabel.setText("Sector Size: " + ((r[8] != null && !r[8].isBlank()) ? r[8] : "—"));
                 } catch (Exception ex) {
-                    LOG.log(Level.WARNING, "refreshDriveInfo worker failed", ex);
-                    App.err("Drive info lookup failed: " + ex.getMessage());
+                    App.warn("Drive info lookup failed: " + ex.getMessage(), ex);
                 }
             }
         }.execute();
