@@ -19,6 +19,9 @@
         <flatpak.repo.dir>${project.build.directory}/repo</flatpak.repo.dir>
         <flatpak.build.dir>${project.build.directory}/flatpak-build</flatpak.build.dir>
         <flatpak.builder.opts>--user</flatpak.builder.opts>
+        <!-- CI sets this empty: updating the container's preinstalled runtime fails with
+             "Invalid cross-device link" (#280) -->
+        <flatpak.install.deps>--install-deps-from=flathub</flatpak.install.deps>
     </properties>
 
     <profiles>
@@ -78,7 +81,7 @@
                                         <echo message="Running flatpak-builder..."/>
                                         <exec executable="flatpak-builder" dir="${flatpak.staging.dir}" failonerror="true">
                                             <arg line="${flatpak.builder.opts}"/>
-                                            <arg value="--install-deps-from=flathub"/>
+                                            <arg line="${flatpak.install.deps}"/>
                                             <arg value="--assumeyes"/>
                                             <arg value="--force-clean"/>
                                             <arg value="--repo=${flatpak.repo.dir}"/>

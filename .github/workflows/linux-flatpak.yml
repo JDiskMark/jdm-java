@@ -77,12 +77,22 @@ jobs:
         RELEASE_VERSION: ${{ inputs.release_version }}
       run: echo "version=${RELEASE_VERSION#v}" >> "$GITHUB_OUTPUT"
 
+    - name: Install OpenJDK 25 SDK Extension
+      # The image preinstalls the runtime and SDK. Install the extension only if it is missing:
+      # updating refs that live in the image layer fails with "Invalid cross-device link" (#280).
+      run: |
+        set -eu
+        EXT=org.freedesktop.Sdk.Extension.openjdk25//26.08
+        flatpak info --system "$EXT" >/dev/null 2>&1 || flatpak install --system --noninteractive flathub "$EXT"
+
     - name: Build Flatpak Bundle
       # Explicitly activating the linux-flatpak profile to ensure jpackage/antrun runs.
       # The container has the runtime/SDK installed system-wide, so build against that, not a --user install.
+      # flatpak.install.deps is empty so flatpak-builder does not update the preinstalled runtime (#280).
       run: |
         mvn clean install -pl jdm-core,jdm-dist/jdm-flatpak -am -Plinux-flatpak \
           "-Dflatpak.builder.opts=--system --disable-rofiles-fuse" \
+          "-Dflatpak.install.deps=" \
           -Drevision=${{ steps.rel.outputs.version || steps.ver.outputs.install_version }} \
           -Ddisplay.version=${{ steps.rel.outputs.version || steps.ver.outputs.display_version }} \
           --no-transfer-progress
