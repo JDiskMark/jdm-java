@@ -261,7 +261,6 @@ public class BenchmarkRunner {
             String msg = "Direct I/O is off before this run starts: it was turned off in the settings "
                     + "(Options menu, saved settings or a loaded benchmark), or dropped in an earlier run. "
                     + "Enable it in the Options menu to use it.";
-            logger.info(msg);
             App.msg(msg);
         }        
         if (config.getIoEngine() == IoEngine.LEGACY && Boolean.TRUE.equals(config.getDirectIoEnabled())) {
@@ -307,7 +306,6 @@ public class BenchmarkRunner {
                         BenchmarkOperation.FailReason.CACHE_NOT_CLEARED);
                 String msg = "READ skipped: disk cache could not be cleared, "
                         + "read results would measure memory instead of the drive";
-                logger.warning(msg);
                 App.warn(msg);
             }
             listener.onOperationComplete();
@@ -341,13 +339,11 @@ public class BenchmarkRunner {
             directDisabledMsg = msg;
             Gui.markDirectIoAuto(msg);
             Gui.syncIoOptionMenus();
-            logger.warning(msg);
             App.warn(msg);
         } else if (isNew) {
             String msg = "Direct I/O was also reported unusable: " + reason + ".";
             directDisabledMsg = directDisabledSummary();
             Gui.markDirectIoAuto(directDisabledMsg);
-            logger.warning(msg);
             App.warn(msg);
         }
     }
@@ -377,7 +373,6 @@ public class BenchmarkRunner {
         String msg = directDisabledSummary();
         directDisabledMsg = msg;
         Gui.markDirectIoAuto(msg);
-        logger.warning(msg);
         App.warn(msg);
     }
 
@@ -455,7 +450,6 @@ public class BenchmarkRunner {
                 directLockKept = true;
                 String msg = reason + ". Keeping Direct I/O as requested; the test data is "
                         + "removed when JDiskMark closes.";
-                logger.warning(msg);
                 App.warn(msg);
             }
             case CANCEL -> throw new CancellationException("Benchmark cancelled: " + reason + ".");
@@ -487,7 +481,6 @@ public class BenchmarkRunner {
         int files = (config.getNumSamples() + perFile - 1) / perFile;
         String msg = fsType + " limits files to 4 GiB, so the single-file test data is split into "
                 + files + " files of up to " + perFile + " samples.";
-        logger.info(msg);
         App.msg(msg);
     }
 
@@ -559,7 +552,6 @@ public class BenchmarkRunner {
                 && !Boolean.TRUE.equals(config.getWriteSyncEnabled());
         if (flush && flushNoted.compareAndSet(false, true)) {
             String msg = "Direct I/O and Write Sync are off. Each write sample is flushed to the drive.";
-            logger.info(msg);
             App.msg(msg);
         }
         return flush;
@@ -628,10 +620,8 @@ public class BenchmarkRunner {
                                 synchronized (op) {
                                     op.getGcRetriedSamples().add(s);
                                 }
-                                logger.log(Level.INFO,
-                                        "GC detected during {0} sample {1}, retrying ({2}/{3})",
-                                        new Object[]{mode, s, retries, MAX_GC_RETRIES});
-                                App.msg("gc detected on sample " + s + " retrying...");
+                                App.msg("GC detected during " + mode + " sample " + s + ", retrying ("
+                                        + retries + "/" + MAX_GC_RETRIES + ")");
                                 // reset progress by num blocks per sample
                                 long resetUnits = (long)(config.getNumBlocks());
                                 switch (mode) {
@@ -811,6 +801,7 @@ public class BenchmarkRunner {
         bsi.setArch(App.arch);
         bsi.setJdk(App.jdk);
         bsi.setOsLabel(App.osLabel);
+        bsi.setOsPreview(App.osPreview);
         bsi.setLocationDir(App.locationDir.toString());
         
         BenchmarkDriveInfo bdi = b.getDriveInfo();

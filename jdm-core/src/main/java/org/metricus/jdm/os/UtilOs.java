@@ -283,6 +283,14 @@ public class UtilOs {
     }
 
     /**
+     * Whether the OS is a preview build (Windows Insider), or {@code null} where this
+     * is not detected (Linux, macOS). Uploaded so the portal can filter preview builds (#271).
+     */
+    public static Boolean isOsPreview(String osName) {
+        return isWindows(osName) ? UtilsWin.isWindowsPreviewBuild() : null;
+    }
+
+    /**
      * Formats an OS for display. Linux shows the distro after a middle dot
      * (e.g. {@code "Linux · Fedora Linux 44 (Workstation Edition)"}) so distro
      * names with parentheses do not nest; other platforms show the label alone

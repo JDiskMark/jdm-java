@@ -272,16 +272,19 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
         } finally {
             if (BenchmarkRunner.previousWorkersRunning()
                     || (bRunner != null && !bRunner.isCleanupSafe())) {
-                LOG.log(Level.WARNING, "Test data in {0} kept: benchmark threads were still running", App.dataDir);
+                App.err("Test data in " + App.dataDir + " was kept because benchmark threads were "
+                        + "still running; it is removed at the start of the next run.");
             } else if (App.dataDir != null && App.dataDir.exists()) {
                 boolean lockKept = bRunner != null && bRunner.isDirectLockKept();
                 long bytes = lockKept ? LockedTestData.sizeOf(App.dataDir) : 0;
                 String failure = Util.deleteDirectoryReason(App.dataDir);
                 if (failure != null) {
-                    LOG.log(Level.WARNING, "Unable to delete test data: {0}", failure);
                     Util.removeDirectoryAfterExit(App.dataDir);
                     if (lockKept) {
+                        LOG.log(Level.INFO, "Test data delete failed under the Direct I/O lock: {0}", failure);
                         LockedTestData.register(App.locationDir, App.dataDir, bytes);
+                    } else {
+                        App.err("Unable to delete test data: " + failure);
                     }
                 }
             }

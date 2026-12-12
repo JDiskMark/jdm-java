@@ -13,8 +13,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import org.metricus.jdm.App;
 
@@ -98,8 +96,7 @@ public class Portal {
             }
         } catch (IOException | InterruptedException | IllegalArgumentException ex) {
             App.err("Error uploading to " + uploadUrl);
-            App.err("Error message: " + ex.getMessage());
-            Logger.getLogger(Portal.class.getName()).log(Level.SEVERE, ex.getMessage(), ex);
+            App.err("Error message: " + ex.getMessage(), ex);
         }
     }
 
@@ -168,8 +165,7 @@ public class Portal {
             }
         } catch (IOException | InterruptedException ex) {
             App.err("Error uploading SMART snapshot to " + uploadUrl);
-            App.err("Error message: " + ex.getMessage());
-            Logger.getLogger(Portal.class.getName()).log(Level.SEVERE, ex.getMessage(), ex);
+            App.err("Error message: " + ex.getMessage(), ex);
         }
     }
 }

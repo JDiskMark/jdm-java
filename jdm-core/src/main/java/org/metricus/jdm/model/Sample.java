@@ -153,8 +153,7 @@ public class Sample {
     private UncheckedIOException sampleFailed(String action, File testFile, IOException e) {
         String msg = action + " failed for sample " + sampleNum + " on " + testFile + ": "
                 + Util.describeIoError(e);
-        Logger.getLogger(Sample.class.getName()).log(Level.SEVERE, msg, e);
-        App.err(msg);
+        App.err(msg, e);
         return new UncheckedIOException(msg, e);
     }
 
@@ -426,8 +425,7 @@ private RuntimeException prepFailed(File testFile, Exception e) {
             }
         }
         String msg = "Cannot open test file " + testFile + ": " + Util.describeIoError(cause);
-        Logger.getLogger(Sample.class.getName()).log(Level.SEVERE, msg, cause);
-        App.err(msg);
+        App.err(msg, cause);
         throw new UncheckedIOException(msg,
                 cause instanceof IOException io ? io : new IOException(cause));
     }
@@ -442,8 +440,7 @@ private RuntimeException prepFailed(File testFile, Exception e) {
         } catch (IOException e) {
             String msg = "Cannot open test file " + testFile + " for buffered I/O fallback: "
                     + Util.describeIoError(e);
-            Logger.getLogger(Sample.class.getName()).log(Level.SEVERE, msg, e);
-            App.err(msg);
+            App.err(msg, e);
             throw new UncheckedIOException(msg, e);
         }
     }

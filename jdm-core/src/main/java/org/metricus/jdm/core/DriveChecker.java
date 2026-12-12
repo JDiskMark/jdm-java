@@ -114,7 +114,6 @@ public class DriveChecker {
                     formatBytes(usableSpace),
                     locationDir.getAbsolutePath(),
                     LockedTestData.describe(locationDir));
-            LOG.log(Level.WARNING, msg);
             App.err(msg);
             return new Result(Problem.SPACE_HELD_BY_LOCKED_DATA, msg, locationDir,
                     requiredWithMargin, usableSpace);
@@ -128,7 +127,6 @@ public class DriveChecker {
                 formatBytes(usableSpace),
                 locationDir.getAbsolutePath());
 
-        LOG.log(Level.WARNING, msg);
         App.err(msg);
         return new Result(Problem.INSUFFICIENT_SPACE, msg, locationDir,
                 requiredWithMargin, usableSpace);
@@ -175,7 +173,6 @@ public class DriveChecker {
                 fsType, formatBytes(sampleBytes), App.numOfBlocks, App.blockSizeKb,
                 formatBytes(maxBytes), locationDir.getAbsolutePath());
 
-        LOG.log(Level.WARNING, msg);
         App.err(msg);
         return new Result(Problem.FILE_TOO_LARGE, msg, locationDir, sampleBytes, maxBytes);
     }

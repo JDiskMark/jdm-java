@@ -207,30 +207,39 @@ public final class UtilsWin {
      * @return the bus type string, or null if unavailable
      */
     public static String getDriveInterface(String driveLetter) {
-        driveLetter = driveLetter.toUpperCase();
-        try {
-            // Get-Partition maps a drive letter to a DiskNumber,
-            // then Get-Disk gives us the BusType.
-            String script = String.format(
-                    "Get-Partition -DriveLetter %s | Get-Disk | Select-Object -ExpandProperty BusType",
-                    driveLetter);
-            ProcessBuilder pb = new ProcessBuilder("powershell", "-NoProfile",
-                    "-ExecutionPolicy", "Bypass", "-Command", script);
-            pb.redirectErrorStream(true);
-            Process process = pb.start();
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream()))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    line = line.trim();
-                    if (!line.isEmpty()) {
-                        return line;
-                    }
-                }
-            }
-        } catch (IOException e) {
-            LOGGER.log(Level.WARNING, "Could not detect drive interface on Windows", e);
+        String letter = driveLetter.trim().substring(0, 1).toUpperCase();
+        String busType = validValue(runPowerShellOneLiner(
+                "Get-Partition -DriveLetter '" + letter + "' -ErrorAction Stop"
+                        + " | Get-Disk -ErrorAction Stop | Select-Object -ExpandProperty BusType"),
+                BUS_TYPE_PATTERN);
+        if (busType != null) return busType;
+
+        // Get-Partition fails when the Storage provider cannot enumerate the partition (#271):
+        // resolve the disk number (with its WMI fallback) and ask Get-PhysicalDisk instead.
+        String diskNum = getPhysicalDriveNumber(letter);
+        if (diskNum != null) {
+            busType = validValue(runPowerShellOneLiner(
+                    "Get-PhysicalDisk -ErrorAction Stop | Where-Object DeviceId -eq '" + diskNum
+                            + "' | Select-Object -ExpandProperty BusType"),
+                    BUS_TYPE_PATTERN);
+            if (busType != null) return busType;
         }
+        LOGGER.log(Level.WARNING, "Drive interface not detected for {0}:", letter);
+        return null;
+    }
+
+    private static final String BUS_TYPE_PATTERN = "[A-Za-z0-9][A-Za-z0-9 ]*";
+    private static final String FILESYSTEM_PATTERN = "[A-Za-z0-9]+";
+    private static final String NUMBER_PATTERN = "\\d+";
+
+    /**
+     * Returns {@code value} when it matches {@code pattern}, otherwise {@code null},
+     * so unexpected PowerShell output is never stored as a drive attribute (#271).
+     */
+    private static String validValue(String value, String pattern) {
+        if (value == null) return null;
+        if (value.matches(pattern)) return value;
+        LOGGER.log(Level.WARNING, "Rejected unexpected PowerShell output: {0}", value);
         return null;
     }
     
@@ -704,8 +713,8 @@ public final class UtilsWin {
      * @return filesystem type or {@code null} on failure
      */
     public static String getFilesystem(String driveLetter) {
-        String psCmd = "(Get-Volume -DriveLetter '" + driveLetter + "').FileSystemType";
-        return runPowerShellOneLiner(psCmd);
+        String psCmd = "(Get-Volume -DriveLetter '" + driveLetter + "' -ErrorAction Stop).FileSystemType";
+        return validValue(runPowerShellOneLiner(psCmd), FILESYSTEM_PATTERN);
     }
 
     /**
@@ -716,9 +725,7 @@ public final class UtilsWin {
      * @return bus type or {@code null} on failure
      */
     public static String getBusType(String driveLetter) {
-        String psCmd = "Get-Partition -DriveLetter '" + driveLetter
-                + "' | Get-Disk | Select-Object -ExpandProperty BusType";
-        return runPowerShellOneLiner(psCmd);
+        return getDriveInterface(driveLetter);
     }
 
     /**
@@ -730,12 +737,14 @@ public final class UtilsWin {
      * @return sector size string or {@code null} on failure
      */
     public static String getSectorSize(String driveLetter) {
-        String logicalStr = runPowerShellOneLiner(
+        String logicalStr = validValue(runPowerShellOneLiner(
                 "Get-Partition -DriveLetter '" + driveLetter
-                        + "' | Get-Disk | Select-Object -ExpandProperty LogicalSectorSize");
-        String physicalStr = runPowerShellOneLiner(
+                        + "' -ErrorAction Stop | Get-Disk -ErrorAction Stop"
+                        + " | Select-Object -ExpandProperty LogicalSectorSize"), NUMBER_PATTERN);
+        String physicalStr = validValue(runPowerShellOneLiner(
                 "Get-Partition -DriveLetter '" + driveLetter
-                        + "' | Get-Disk | Select-Object -ExpandProperty PhysicalSectorSize");
+                        + "' -ErrorAction Stop | Get-Disk -ErrorAction Stop"
+                        + " | Select-Object -ExpandProperty PhysicalSectorSize"), NUMBER_PATTERN);
         if (logicalStr == null && physicalStr == null) return null;
 
         // Format like pydiskmark: "512 B" or "512 B / 4096 B"
@@ -774,8 +783,8 @@ public final class UtilsWin {
         // 2. Fallback using WMI / Get-CimInstance
         String fallbackNum = runPowerShellOneLiner(
                 "Get-CimInstance Win32_LogicalDiskToPartition | " +
-                "Where-Object { `$_.Dependent.DeviceId -eq '" + letter + ":' } | " +
-                "ForEach-Object { `$_.Antecedent.DeviceId }");
+                "Where-Object { $_.Dependent.DeviceId -eq '" + letter + ":' } | " +
+                "ForEach-Object { $_.Antecedent.DeviceId }");
         if (fallbackNum != null && fallbackNum.contains("Disk #")) {
             String parts[] = fallbackNum.split("Disk #");
             if (parts.length > 1) {
@@ -797,7 +806,8 @@ public final class UtilsWin {
         try {
             ProcessBuilder pb = new ProcessBuilder(
                     "powershell", "-NoProfile", "-Command", command);
-            pb.redirectErrorStream(true);
+            // stderr is discarded so PowerShell error text is never mistaken for a value (#271)
+            pb.redirectError(ProcessBuilder.Redirect.DISCARD);
             Process process = pb.start();
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream()))) {
@@ -805,12 +815,17 @@ public final class UtilsWin {
                 while ((line = reader.readLine()) != null) {
                     String trimmed = line.trim();
                     if (!trimmed.isEmpty()) {
-                        process.waitFor(15, java.util.concurrent.TimeUnit.SECONDS);
-                        return trimmed;
+                        if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                            process.destroyForcibly();
+                            return null;
+                        }
+                        return process.exitValue() == 0 ? trimmed : null;
                     }
                 }
             }
-            process.waitFor(15, java.util.concurrent.TimeUnit.SECONDS);
+            if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+            }
         } catch (IOException | InterruptedException e) {
             LOGGER.log(Level.WARNING, "PowerShell command failed: " + command, e);
         }
@@ -869,7 +884,7 @@ public final class UtilsWin {
      * "Windows 10" on Windows 11.
      */
     static String getWindowsLabel(String osName) {
-        String key = "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
+        String key = CURRENT_VERSION_KEY;
         String release = readWindowsRegistryValue(key, "DisplayVersion");
         if (release == null) release = readWindowsRegistryValue(key, "ReleaseId");
         String build = readWindowsRegistryValue(key, "CurrentBuild");
@@ -878,6 +893,28 @@ public final class UtilsWin {
         if (release != null) sb.append(' ').append(release);
         if (build != null) sb.append(" (build ").append(build).append(')');
         return sb.toString();
+    }
+
+    private static final String CURRENT_VERSION_KEY = "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion";
+    private static final String INSIDER_KEY = "HKLM\\SOFTWARE\\Microsoft\\WindowsSelfHost\\Applicability";
+
+    /**
+     * Whether this is a Windows Insider preview build (#271): the display version is
+     * {@code Dev}, {@code Canary} or {@code Beta}, or the machine is enrolled in an
+     * Insider channel other than Release Preview (whose builds match public releases).
+     */
+    static boolean isWindowsPreviewBuild() {
+        String display = readWindowsRegistryValue(CURRENT_VERSION_KEY, "DisplayVersion");
+        if (display != null && (display.equalsIgnoreCase("Dev") || display.equalsIgnoreCase("Canary")
+                || display.equalsIgnoreCase("Beta"))) {
+            return true;
+        }
+        String branch = readWindowsRegistryValue(INSIDER_KEY, "BranchName");
+        if (branch == null || branch.isBlank() || branch.equalsIgnoreCase("ReleasePreview")) {
+            return false;
+        }
+        String enabled = readWindowsRegistryValue(INSIDER_KEY, "EnablePreviewBuilds");
+        return enabled == null || !enabled.equalsIgnoreCase("0x0");
     }
 
     private static String readWindowsRegistryValue(String key, String name) {

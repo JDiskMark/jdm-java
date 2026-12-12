@@ -21,7 +21,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.FileHandler;
+import java.util.logging.Handler;
 import java.util.logging.Level;
+import java.util.logging.LogRecord;
 import java.util.logging.LogManager;
 import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
@@ -169,6 +172,8 @@ public class App {
     private static volatile CompletableFuture<Util.HardwareInfo> hardwareFuture;
     public static String jdk;
     public static String osLabel;
+    /** Windows Insider preview build, or null where not detected (#271). */
+    public static Boolean osPreview;
     // PII: OS username collection removed (#117 — use anonymous or a non-PII system
     // id instead).
     // public static String username;
@@ -416,6 +421,7 @@ public class App {
         startHardwareInfoCollection();
         jdk = Util.getJvmInfo();
         osLabel = UtilOs.getOsLabel(os);
+        osPreview = UtilOs.isOsPreview(os);
 
         checkPermission();
         if (!APP_CACHE_DIR.exists()) {
@@ -658,8 +664,9 @@ public class App {
             p = new Properties();
         }
         try {
-            InputStream in = new FileInputStream(PROPERTIES_FILE);
-            p.load(in);
+            try (InputStream in = new FileInputStream(PROPERTIES_FILE)) {
+                p.load(in);
+            }
         } catch (IOException ex) {
             Logger.getLogger(App.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -904,8 +911,9 @@ public class App {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            OutputStream out = new FileOutputStream(PROPERTIES_FILE);
-            p.store(out, "JDiskMark " + VERSION + " Properties File");
+            try (OutputStream out = new FileOutputStream(PROPERTIES_FILE)) {
+                p.store(out, "JDiskMark " + VERSION + " Properties File");
+            }
         } catch (IOException ex) {
             Logger.getLogger(SelectDriveFrame.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -1049,7 +1057,32 @@ public class App {
         loadBenchmarks();
     }
 
+    /** Logger name for Events tab lines in the log file, so they can be filtered (#264). */
+    public static final String EVENTS_LOGGER = "jdiskmark.events";
+
+    /**
+     * Writes an event to the log file only. The console already receives events
+     * via stdout/stderr, so the root ConsoleHandler is bypassed to avoid duplicates.
+     */
+    private static void logEvent(Level level, String message, Throwable thrown) {
+        LogRecord record = new LogRecord(level, message);
+        record.setLoggerName(EVENTS_LOGGER);
+        record.setThrown(thrown);
+        for (Handler h : Logger.getLogger("").getHandlers()) {
+            if (h instanceof FileHandler) {
+                h.publish(record);
+            }
+        }
+    }
+
+    /** Failure event: red in the Events tab, {@code SEVERE} in the log file. */
     public static void err(String message) {
+        err(message, null);
+    }
+
+    /** Like {@link #err(String)}, with the stack trace of {@code thrown} written to the log file. */
+    public static void err(String message, Throwable thrown) {
+        logEvent(Level.SEVERE, message, thrown);
         String formattedMsg = formatWithTimestamp(message);
         switch (mode) {
             case GUI -> {
@@ -1063,8 +1096,14 @@ public class App {
         }
     }
 
-    /** Like {@link #err(String)} for recoverable problems; highlighted amber in the Events tab. */
+    /** Like {@link #err(String)} for recoverable problems: amber in the Events tab, {@code WARNING} in the log file. */
     public static void warn(String message) {
+        warn(message, null);
+    }
+
+    /** Like {@link #warn(String)}, with the stack trace of {@code thrown} written to the log file. */
+    public static void warn(String message, Throwable thrown) {
+        logEvent(Level.WARNING, message, thrown);
         String formattedMsg = formatWithTimestamp(message);
         switch (mode) {
             case GUI -> {
@@ -1085,7 +1124,9 @@ public class App {
         SwingUtilities.invokeLater(() -> Gui.selectBottomTab(org.metricus.jdm.ui.Tabs.BOTTOM_EVENTS));
     }
 
+    /** Information event: normal in the Events tab, {@code INFO} in the log file. */
     public static void msg(String message) {
+        logEvent(Level.INFO, message, null);
         String formattedMsg = formatWithTimestamp(message);
         switch (mode) {
             case GUI -> {
@@ -1235,8 +1276,7 @@ public class App {
                     if (cause instanceof java.util.concurrent.CancellationException) {
                         err(cause.getMessage());
                     } else {
-                        Logger.getLogger(App.class.getName()).log(Level.SEVERE, null, e);
-                        err("Benchmark failed: " + cause.getMessage());
+                        err("Benchmark failed: " + cause.getMessage(), cause);
                     }
                 }
             }

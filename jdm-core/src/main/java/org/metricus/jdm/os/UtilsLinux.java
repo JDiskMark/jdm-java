@@ -573,8 +573,7 @@ public final class UtilsLinux {
                     if (!stderr.isEmpty() || exitValue != 0) {
                         String errMsg = "sync failed (exit=" + exitValue + ")"
                                 + (stderr.isEmpty() ? "" : ": " + stderr.toString().trim());
-                        LOGGER.log(Level.WARNING, errMsg);
-                        App.err(errMsg);
+                        App.warn(errMsg);
                     }
                     System.out.println("EXIT VALUE: " + exitValue);
                     finished = true;
@@ -587,8 +586,7 @@ public final class UtilsLinux {
                 Thread.currentThread().interrupt();
             }
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, null, e);
-            App.err("sync command failed: " + e.getMessage());
+            App.err("sync command failed: " + e.getMessage(), e);
         }
     }
     
@@ -630,8 +628,7 @@ public final class UtilsLinux {
                     if (!stderr.isEmpty() || exitValue != 0) {
                         String errMsg = "drop_caches failed (exit=" + exitValue + ")"
                                 + (stderr.isEmpty() ? "" : ": " + stderr.toString().trim());
-                        LOGGER.log(Level.WARNING, errMsg);
-                        App.err(errMsg);
+                        App.warn(errMsg);
                     }
                     success = exitValue == 0;
                     System.out.println("EXIT VALUE: " + exitValue);
@@ -645,8 +642,7 @@ public final class UtilsLinux {
                 Thread.currentThread().interrupt();
             }
         } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "Error executing command", e);
-            App.err("drop_caches command failed: " + e.getMessage());
+            App.err("drop_caches command failed: " + e.getMessage(), e);
         }
         return success;
     }

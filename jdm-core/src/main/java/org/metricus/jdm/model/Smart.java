@@ -311,8 +311,7 @@ public class Smart {
                 try {
                     String l;
                     while ((l = errReader.readLine()) != null) {
-                        LOGGER.warning("[smart-shell] " + l);
-                        App.err("Smart - [smart-shell] " + l);
+                        App.warn("Smart - [smart-shell] " + l);
                     }
                 } catch (IOException e) {
                     LOGGER.log(Level.FINE, "smart-shell stderr reader stopped", e);
@@ -414,15 +413,12 @@ public class Smart {
                 logSmart(fallback);
                 return fallback;
             }
-            LOGGER.severe("getSmartDirect: all attempts failed for: " + deviceName);
             App.err("Smart - all attempts failed for: " + deviceName);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            LOGGER.log(Level.SEVERE, "getSmartDirect interrupted for: " + deviceName, ex);
-            App.err("Smart - interrupted for: " + deviceName);
+            App.err("Smart - interrupted for: " + deviceName, ex);
         } catch (IOException ex) {
-            LOGGER.log(Level.SEVERE, "getSmartDirect failed for: " + deviceName, ex);
-            App.err("Smart - failed for: " + deviceName + " \u2014 " + ex.getMessage());
+            App.err("Smart - failed for: " + deviceName + " \u2014 " + ex.getMessage(), ex);
         }
         return null;
     }
@@ -486,7 +482,6 @@ public class Smart {
         try {
             synchronized (pLock) {
                 if (shellWriter == null || shellReader == null) {
-                    LOGGER.severe("getSmart: privileged shell not initialised");
                     App.err("Smart - privileged shell not initialised");
                     return null;
                 }
@@ -506,7 +501,6 @@ public class Smart {
 
                 String result = sb.toString().trim();
                 if (result.isEmpty()) {
-                    LOGGER.severe("getSmart: empty response from shell for device " + deviceName);
                     App.err("Smart - empty response from shell for device " + deviceName);
                     return null;
                 }
@@ -516,8 +510,7 @@ public class Smart {
                 return smart;
             }
         } catch (IOException ex) {
-            LOGGER.log(Level.SEVERE, "getSmart failed for device: " + deviceName, ex);
-            App.err("Smart - failed for device: " + deviceName + " — " + ex.getMessage());
+            App.err("Smart - failed for device: " + deviceName + " — " + ex.getMessage(), ex);
         }
         return null;
     }

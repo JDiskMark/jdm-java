@@ -14,9 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - #289 refactor code base into metricus packages
 - #290 macos detect usb link speed via ioreg
 - #299 batch suite selection control
-- PROPOSED: #271: the Windows interface field records PowerShell stderr text ("Get-Partition : Invalid property")
-- PROPOSED #282: App.saveConfig and loadConfig never close their file streams
-- PROPOSED #264: App.msg, warn and err events aren't written to the log file, and their levels don't match. This is the biggest logging gap and a small fix.
+- #271 fix Windows interface field recording PowerShell error text ("Get-Partition : Invalid property"): discard stderr and check exit codes, validate interface, file system and sector size values, fall back to Get-PhysicalDisk when Get-Partition fails, upload an `osPreview` flag for Windows Insider builds
+- #282 fix close file streams in App.saveConfig and loadConfig
+- #264 write App.msg, warn and err events to the log file at INFO, WARNING and SEVERE (`events` logger), remove duplicate logger calls and align event levels
 
 ## [0.9.2] - improved usb support
 - #252 include usb vendor id and product id in model number
