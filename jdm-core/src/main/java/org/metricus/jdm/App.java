@@ -21,7 +21,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.FileHandler;
+import java.util.logging.Handler;
 import java.util.logging.Level;
+import java.util.logging.LogRecord;
 import java.util.logging.LogManager;
 import java.util.logging.Logger;
 import javax.swing.SwingUtilities;
@@ -658,8 +661,9 @@ public class App {
             p = new Properties();
         }
         try {
-            InputStream in = new FileInputStream(PROPERTIES_FILE);
-            p.load(in);
+            try (InputStream in = new FileInputStream(PROPERTIES_FILE)) {
+                p.load(in);
+            }
         } catch (IOException ex) {
             Logger.getLogger(App.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -904,8 +908,9 @@ public class App {
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            OutputStream out = new FileOutputStream(PROPERTIES_FILE);
-            p.store(out, "JDiskMark " + VERSION + " Properties File");
+            try (OutputStream out = new FileOutputStream(PROPERTIES_FILE)) {
+                p.store(out, "JDiskMark " + VERSION + " Properties File");
+            }
         } catch (IOException ex) {
             Logger.getLogger(SelectDriveFrame.class.getName()).log(Level.SEVERE, null, ex);
         }
@@ -1049,7 +1054,22 @@ public class App {
         loadBenchmarks();
     }
 
+    /**
+     * Writes an event to the log file only. The console already receives events
+     * via stdout/stderr, so the root ConsoleHandler is bypassed to avoid duplicates.
+     */
+    private static void logEvent(Level level, String message) {
+        LogRecord record = new LogRecord(level, message);
+        record.setLoggerName(App.class.getName());
+        for (Handler h : Logger.getLogger("").getHandlers()) {
+            if (h instanceof FileHandler) {
+                h.publish(record);
+            }
+        }
+    }
+
     public static void err(String message) {
+        logEvent(Level.SEVERE, message);
         String formattedMsg = formatWithTimestamp(message);
         switch (mode) {
             case GUI -> {
@@ -1065,6 +1085,7 @@ public class App {
 
     /** Like {@link #err(String)} for recoverable problems; highlighted amber in the Events tab. */
     public static void warn(String message) {
+        logEvent(Level.WARNING, message);
         String formattedMsg = formatWithTimestamp(message);
         switch (mode) {
             case GUI -> {
@@ -1086,6 +1107,7 @@ public class App {
     }
 
     public static void msg(String message) {
+        logEvent(Level.INFO, message);
         String formattedMsg = formatWithTimestamp(message);
         switch (mode) {
             case GUI -> {

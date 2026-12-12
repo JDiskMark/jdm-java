@@ -797,7 +797,8 @@ public final class UtilsWin {
         try {
             ProcessBuilder pb = new ProcessBuilder(
                     "powershell", "-NoProfile", "-Command", command);
-            pb.redirectErrorStream(true);
+            // stderr is discarded so PowerShell error text is never mistaken for a value (#271)
+            pb.redirectError(ProcessBuilder.Redirect.DISCARD);
             Process process = pb.start();
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(process.getInputStream()))) {
