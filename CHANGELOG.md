@@ -4,16 +4,21 @@ All notable changes to JDiskMark are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased] — v1.0.0
+- PROPOSED: custom user profiles, save to profile database
+- PROPOSED: cdm compatible benchmarks
+- PROPOSED: #304 per-sample IOPS
+- PROPOSED: #300 free space check for small drives
+- PROPOSED: #291 prevent system sleep during runs
 
-### Planned/Proposed
-- [#118](https://github.com/JDiskMark/jdm-java/issues/118) test interlock or OAuth upload
-- custom user profiles, save to profile database
-- cdm compatible benchmarks
-
-## [0.9.3-rc1]
+## [0.9.3] - usb version macos
 - #289 refactor code base into metricus packages
+- #290 macos detect usb link speed via ioreg
+- #299 batch suite selection control
+- PROPOSED: #271: the Windows interface field records PowerShell stderr text ("Get-Partition : Invalid property")
+- PROPOSED #282: App.saveConfig and loadConfig never close their file streams
+- PROPOSED #264: App.msg, warn and err events aren't written to the log file, and their levels don't match. This is the biggest logging gap and a small fix.
 
-## [0.9.2]
+## [0.9.2] - improved usb support
 - #252 include usb vendor id and product id in model number
 - #256 improve usb interface version detect in windows
 - #257 handle direct io test file locks on windows FAT32/exFAT drives, remember selected drive
