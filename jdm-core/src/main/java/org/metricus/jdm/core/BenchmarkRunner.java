@@ -811,6 +811,7 @@ public class BenchmarkRunner {
         bsi.setArch(App.arch);
         bsi.setJdk(App.jdk);
         bsi.setOsLabel(App.osLabel);
+        bsi.setOsPreview(App.osPreview);
         bsi.setLocationDir(App.locationDir.toString());
         
         BenchmarkDriveInfo bdi = b.getDriveInfo();

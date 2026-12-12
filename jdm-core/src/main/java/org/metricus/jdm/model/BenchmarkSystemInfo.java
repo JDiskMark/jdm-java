@@ -57,5 +57,11 @@ public class BenchmarkSystemInfo implements Serializable {
     public String getOsLabel() { return osLabel; }
     public void setOsLabel(String osLabel) { this.osLabel = osLabel; }
 
+    /** Windows Insider preview build; null on older rows and where not detected (#271). */
+    @Column
+    Boolean osPreview;
+    public Boolean getOsPreview() { return osPreview; }
+    public void setOsPreview(Boolean osPreview) { this.osPreview = osPreview; }
+
     public BenchmarkSystemInfo() {}
 }

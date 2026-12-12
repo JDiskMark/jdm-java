@@ -172,6 +172,8 @@ public class App {
     private static volatile CompletableFuture<Util.HardwareInfo> hardwareFuture;
     public static String jdk;
     public static String osLabel;
+    /** Windows Insider preview build, or null where not detected (#271). */
+    public static Boolean osPreview;
     // PII: OS username collection removed (#117 — use anonymous or a non-PII system
     // id instead).
     // public static String username;
@@ -419,6 +421,7 @@ public class App {
         startHardwareInfoCollection();
         jdk = Util.getJvmInfo();
         osLabel = UtilOs.getOsLabel(os);
+        osPreview = UtilOs.isOsPreview(os);
 
         checkPermission();
         if (!APP_CACHE_DIR.exists()) {

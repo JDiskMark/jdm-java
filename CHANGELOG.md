@@ -14,7 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - #289 refactor code base into metricus packages
 - #290 macos detect usb link speed via ioreg
 - #299 batch suite selection control
-- #271 Win interface field records PowerShell stderr text ("Get-Partition : Invalid property")
+- #271 fix Windows interface field recording PowerShell error text ("Get-Partition : Invalid property"): discard stderr and check exit codes, validate interface, file system and sector size values, fall back to Get-PhysicalDisk when Get-Partition fails, upload an `osPreview` flag for Windows Insider builds
 - #282 fix close file streams in App.saveConfig and loadConfig
 - #264 fix write App.msg, warn and err events to the log file
 
