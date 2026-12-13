@@ -56,9 +56,10 @@ public class DriveChecker {
 
     /**
      * Probes access by listing {@code dir} and by creating a temporary folder in
-     * it with a small file inside, then deleting both. This mirrors a benchmark,
-     * which creates its test data folder and files in it; a folder is used because
-     * some locations (e.g. {@code C:\}) allow creating folders but not files.
+     * it with a small file inside, writing and reading the file, then deleting
+     * both. This mirrors a benchmark, which creates its test data folder and
+     * writes, reads and deletes files in it; a folder is used because some
+     * locations (e.g. {@code C:\}) allow creating folders but not files.
      * Unlike {@link File#canWrite()}, which on Windows only reflects the read-only
      * attribute, this honours file system permissions (Windows ACLs, POSIX
      * ownership and mode, read-only mounts).
@@ -74,12 +75,18 @@ public class DriveChecker {
             read = false;
         }
         boolean write;
+        boolean fileRead = true;
         try {
             Path probeDir = Files.createTempDirectory(p, ".jdm-access-");
             try {
                 Path probe = probeDir.resolve("probe.tmp");
                 try {
                     Files.write(probe, new byte[] { 0 });
+                    try {
+                        Files.readAllBytes(probe);
+                    } catch (IOException | SecurityException e) {
+                        fileRead = false;
+                    }
                 } finally {
                     Files.deleteIfExists(probe);
                 }
@@ -90,7 +97,7 @@ public class DriveChecker {
         } catch (IOException | SecurityException e) {
             write = false;
         }
-        return new Access(read, write);
+        return new Access(read && fileRead, write);
     }
 
     /** Explains that the permissions on {@code dir} do not allow a benchmark. */

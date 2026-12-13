@@ -462,13 +462,13 @@ public class DrivePanel extends JPanel {
         // Drive probes can stall on a waking USB drive, so they run off the EDT.
         int generation = ++selectionGeneration;
         new SwingWorker<File, Void>() {
-            private boolean valid;
+            private DriveChecker.Result check;
 
             @Override
             protected File doInBackground() {
                 File resolved = resolveLocationForRoot(entry.root);
-                valid = resolved != null
-                        && DriveChecker.validateTargetDirectory(resolved).ok();
+                // with no writable location found, check the root so the dialog explains why
+                check = DriveChecker.validateTargetDirectory(resolved != null ? resolved : entry.root);
                 return resolved;
             }
 
@@ -482,19 +482,11 @@ public class DrivePanel extends JPanel {
                     LOG.log(Level.WARNING, "drive selection failed for " + entry.root, ex);
                     return;
                 }
-                if (resolved == null) {
-                    // no location on this drive the user can write to
-                    DriveCheckDialogs.show(DriveChecker.validateTargetDirectory(entry.root));
+                if (!check.ok()) {
+                    DriveCheckDialogs.show(check);
                     return;
                 }
-                // re-validate on the EDT so the failure dialog is shown
-                if (!valid) {
-                    DriveChecker.Result check = DriveChecker.validateTargetDirectory(resolved);
-                    if (!check.ok()) {
-                        DriveCheckDialogs.show(check);
-                        return;
-                    }
-                }
+                if (resolved == null) return;
 
                 App.setLocationDir(resolved);
                 App.saveConfig();
