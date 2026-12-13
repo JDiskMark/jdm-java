@@ -16,7 +16,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - #299 batch suite selection control
 - #271 fix Windows interface field recording PowerShell error text ("Get-Partition : Invalid property"): discard stderr and check exit codes, validate interface, file system and sector size values, fall back to Get-PhysicalDisk when Get-Partition fails, upload an `osPreview` flag for Windows Insider builds
 - #282 fix close file streams in App.saveConfig and loadConfig
-- #264 write App.msg, warn and err events to the log file at INFO, WARNING and SEVERE (`events` logger), remove duplicate logger calls and align event levels
+- #264 write App.msg, warn and err events to the log file at INFO, WARNING and SEVERE, remove duplicate logger calls and align event levels
+- #310 fix validate target directory, create data dir only when benchmarking
 
 ## [0.9.2] - improved usb support
 - #252 include usb vendor id and product id in model number
