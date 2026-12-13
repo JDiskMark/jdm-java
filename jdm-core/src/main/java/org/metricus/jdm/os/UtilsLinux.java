@@ -927,11 +927,21 @@ public final class UtilsLinux {
         return isFlatpak() ? filterFlatpakMounts(entries) : filterNativeMounts(entries);
     }
 
-    /** Native Linux: every qualifying mount, with {@code /} guaranteed present. */
+    /**
+     * Native Linux: one entry per block device (the shortest mount path), with
+     * {@code /} guaranteed present. A device mounted more than once, such as
+     * btrfs subvolumes at {@code /} and {@code /home} (Fedora, openSUSE) or a
+     * bind mount, is a single drive (GH-313).
+     */
     private static List<File> filterNativeMounts(List<String[]> entries) {
-        List<File> mounts = new ArrayList<>();
+        Map<String, String> byDevice = new java.util.LinkedHashMap<>();
         for (String[] e : entries) {
-            mounts.add(new File(e[1]));
+            byDevice.merge(e[0], e[1],
+                    (prev, cur) -> cur.length() < prev.length() ? cur : prev);
+        }
+        List<File> mounts = new ArrayList<>();
+        for (String mountPoint : byDevice.values()) {
+            mounts.add(new File(mountPoint));
         }
         if (mounts.stream().noneMatch(f -> f.getAbsolutePath().equals("/"))) {
             mounts.addFirst(new File("/"));
