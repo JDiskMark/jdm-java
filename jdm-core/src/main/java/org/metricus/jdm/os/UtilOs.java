@@ -66,12 +66,6 @@ public class UtilOs {
         return false;
     }
 
-    /** The disk model power shell utility. */
-    public static final String DISK_MODEL_PS_FILENAME = "disk-model.ps1";
-    
-    /** The capacity power shell utility. */
-    public static final String CAPACITY_PS_FILENAME = "capacity.ps1";
-
     /** Outcome of an elevated disk cache drop attempt. */
     public enum CacheDropResult {
         /** Cache was dropped. */
@@ -170,7 +164,8 @@ public class UtilOs {
         }
     }
     
-    private static boolean isOnPath(String executable) {
+    /** True when {@code executable} is an executable file in a {@code PATH} directory. */
+    public static boolean isOnPath(String executable) {
         String path = System.getenv("PATH");
         if (path == null) return false;
         for (String dir : path.split(File.pathSeparator)) {

@@ -19,6 +19,7 @@ import java.util.logging.Logger;
 
 import org.metricus.jdm.App;
 import org.metricus.jdm.os.SmartEscalation;
+import org.metricus.jdm.os.UtilOs;
 
 /**
  * Parses the JSON output of {@code smartctl --json -a /dev/&lt;device&gt;}.
@@ -220,6 +221,39 @@ public class Smart {
         // 5. System fallback — slim DEB with apt smartmontools, or any other Unix path
         LOGGER.info("Using system smartctl: /usr/sbin/smartctl");
         return "/usr/sbin/smartctl";
+    }
+
+    /** Where users can download smartmontools when it is not bundled. */
+    public static final String SMARTMONTOOLS_URL = "https://www.smartmontools.org";
+
+    /**
+     * Explains why SMART can't run, or returns {@code null} when it can. Checked
+     * before any UAC or password prompt so the portable jar and slim packages,
+     * which don't bundle smartctl, tell the user what to install instead of failing.
+     *
+     * @return a message for the user, or {@code null} when SMART can run
+     */
+    public static String unavailableReason() {
+        String smartctlPath = resolveSmartctlPath();
+        Path path = Path.of(smartctlPath);
+        boolean found = path.isAbsolute() ? Files.isExecutable(path) : UtilOs.isOnPath(smartctlPath);
+        if (!found) {
+            String install;
+            if (App.isLinux()) {
+                install = "Install smartmontools with your package manager"
+                        + " (e.g. sudo apt install smartmontools)";
+            } else if (App.isMacOs()) {
+                install = "Install smartmontools with Homebrew (brew install smartmontools)";
+            } else {
+                install = "Install smartmontools from " + SMARTMONTOOLS_URL;
+            }
+            return "smartctl was not found. " + install + ", then run SMART again.";
+        }
+        if (App.isWindows() && !App.isAdmin && !SmartEscalation.hasAgent(smartctlPath)) {
+            return "SMART needs administrator rights when JDiskMark is not installed"
+                    + " with the MSI: run JDiskMark as administrator.";
+        }
+        return null;
     }
 
     /**

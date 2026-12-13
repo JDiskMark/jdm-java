@@ -263,6 +263,16 @@ public class SmartEscalation {
     }
 
     /**
+     * True when {@code smart-agent.ps1} is installed next to {@code smartctl.exe},
+     * so a non-admin process can elevate for SMART. False for the portable jar
+     * or a separately installed smartmontools.
+     */
+    public static boolean hasAgent(String smartctlPath) {
+        return smartctlPath != null && Path.of(smartctlPath).getParent() != null
+                && resolveAgentScript(smartctlPath) != null;
+    }
+
+    /**
      * Ensures the persistent elevated agent is running. On the first call
      * this triggers a single UAC prompt; subsequent calls return immediately.
      */

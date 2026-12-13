@@ -121,6 +121,29 @@ flatpak run net.jdiskmark.JDiskMark
 flatpak uninstall net.jdiskmark.JDiskMark
 ```
 
+### Portable Jar (.jar)
+
+A single platform-independent jar, `jdiskmark-<version>.jar`, with all Java
+dependencies built in. It runs on any system with
+[Java 25](https://www.oracle.com/java/technologies/downloads/) or newer and
+needs no install, e.g. other Linux distributions or architectures, servers, or
+Termux on Android.
+
+```
+java -jar jdiskmark-<version>.jar
+```
+
+Compared with the installers:
+
+- **SMART** needs smartmontools installed separately
+  ([smartmontools.org](https://www.smartmontools.org), `sudo apt install smartmontools`,
+  `brew install smartmontools`). On Windows, also run JDiskMark as administrator.
+  JDiskMark tells you which applies when you run SMART.
+- **Disk cache clearing** for READ benchmarks with Direct I/O off: macOS and Linux
+  desktops (with `pkexec`) prompt for your password as usual; on Windows and in
+  Termux the cache must be cleared manually
+  ([#318](https://github.com/JDiskMark/jdm-java/issues/318)).
+
 ### Zip Archive (.zip)
 
 > **Note:** The zip distribution is currently disabled in the build pipeline and is planned for restoration in a future release. It is intended as a portable, no-install option — ideal for running from a USB drive on systems where admin rights are not available (e.g. PC repair shops).
