@@ -462,13 +462,16 @@ public class DrivePanel extends JPanel {
         // Drive probes can stall on a waking USB drive, so they run off the EDT.
         int generation = ++selectionGeneration;
         new SwingWorker<File, Void>() {
-            private boolean valid;
+            private DriveChecker.Result check;
 
             @Override
             protected File doInBackground() {
                 File resolved = resolveLocationForRoot(entry.root);
-                valid = resolved != null
-                        && DriveChecker.validateTargetDirectory(resolved).ok();
+                if (resolved == null) {
+                    // the resolver uses File.canWrite(); the probe decides, and the root is used when it passes
+                    resolved = entry.root;
+                }
+                check = DriveChecker.validateTargetDirectory(resolved);
                 return resolved;
             }
 
@@ -482,14 +485,9 @@ public class DrivePanel extends JPanel {
                     LOG.log(Level.WARNING, "drive selection failed for " + entry.root, ex);
                     return;
                 }
-                if (resolved == null) return;
-                // re-validate on the EDT so the failure dialog is shown
-                if (!valid) {
-                    DriveChecker.Result check = DriveChecker.validateTargetDirectory(resolved);
-                    if (!check.ok()) {
-                        DriveCheckDialogs.show(check);
-                        return;
-                    }
+                if (!check.ok()) {
+                    DriveCheckDialogs.show(check);
+                    return;
                 }
 
                 App.setLocationDir(resolved);
@@ -654,12 +652,13 @@ public class DrivePanel extends JPanel {
                 String sectorSize  = details.sectorSize();
                 File testDir = new File(testPath);
                 File accessDir = testDir.isDirectory() ? testDir : dir;
+                DriveChecker.Access access = DriveChecker.probeAccess(accessDir);
                 return new String[]{
                     model, partition,
                     usage.toDisplayString(),
                     String.valueOf(usage.percentUsed),
-                    accessDir.canRead()  ? "✓" : "✗",
-                    accessDir.canWrite() ? "✓" : "✗",
+                    access.read()  ? "✓" : "✗",
+                    access.write() ? "✓" : "✗",
                     filesystem, busDisplay, sectorSize
                 };
             }

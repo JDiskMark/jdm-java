@@ -131,8 +131,13 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
         App.loadProfile(profile);
         File resolved = DriveChecker.resolveLocationForRoot(driveLocation);
         if (resolved == null) {
-            throw new IllegalStateException(
-                    "No writable location found on " + driveLocation.getAbsolutePath());
+            // the resolver uses File.canWrite(); trust the probe and use the root when it passes
+            DriveChecker.Result access = DriveChecker.validateTargetDirectory(driveLocation);
+            if (!access.ok()) {
+                throw new IllegalStateException(
+                        access.message().lines().findFirst().orElse("") + " (" + driveLocation + ")");
+            }
+            resolved = driveLocation;
         }
         App.locationDir = resolved;
         App.dataDir = new File(resolved.getAbsolutePath() + File.separator + App.DATADIRNAME);
@@ -178,11 +183,12 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
                         err);
             }
 
-            if (!DriveChecker.validateTargetDirectory(App.locationDir).ok()) {
+            DriveChecker.Result access = DriveChecker.validateTargetDirectory(App.locationDir);
+            if (!access.ok()) {
                 return new BatchResult.RunResult(drive, driveModel, profile, null,
                         isRetry ? BatchResult.DriveStatus.RETRIED_THEN_SKIPPED
                                 : BatchResult.DriveStatus.SKIPPED,
-                        "Target directory validation failed");
+                        access.message().lines().findFirst().orElse("Target directory validation failed"));
             }
 
             if (!DriveChecker.checkDiskSpace(App.locationDir).ok()) {

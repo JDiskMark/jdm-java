@@ -127,6 +127,57 @@ class BenchmarkRunnerTest {
     }
 
     @Test
+    void probeAccess_writableDirAllowsReadAndWriteAndLeavesNoFile(@TempDir Path dir) throws IOException {
+        DriveChecker.Access access = DriveChecker.probeAccess(dir.toFile());
+        assertTrue(access.read());
+        assertTrue(access.write());
+        try (var left = Files.list(dir)) {
+            assertEquals(0, left.count(), "probe file must be deleted");
+        }
+    }
+
+    @Test
+    void probeAccess_missingDirDeniesBoth(@TempDir Path dir) {
+        DriveChecker.Access access = DriveChecker.probeAccess(dir.resolve("missing").toFile());
+        assertFalse(access.read());
+        assertFalse(access.write());
+    }
+
+    @Test
+    void permissionMessage_namesLocationAndDeniedPermission() {
+        String msg = DriveChecker.permissionMessage(new java.io.File("X:\\data"),
+                new DriveChecker.Access(true, false));
+        assertTrue(msg.startsWith("The permissions on this location do not allow benchmarking."));
+        assertTrue(msg.contains("X:\\data"));
+        assertTrue(msg.contains("Read     : allowed"));
+        assertTrue(msg.contains("Write    : denied"));
+    }
+
+    @Test
+    void validateTargetDirectory_passesWithoutCreatingDataDir(@TempDir Path dir) throws IOException {
+        assertTrue(DriveChecker.validateTargetDirectory(dir.toFile()).ok());
+        try (var left = Files.list(dir)) {
+            assertEquals(0, left.count(), "validation must not create jdm-data or leave probe files");
+        }
+    }
+
+    @Test
+    void validateTargetDirectory_missingLocationIsNoLocation(@TempDir Path dir) {
+        DriveChecker.Result result = DriveChecker.validateTargetDirectory(dir.resolve("missing").toFile());
+        assertEquals(DriveChecker.Problem.NO_LOCATION, result.problem());
+        assertFalse(Files.exists(dir.resolve("missing")));
+    }
+
+    @Test
+    void validateTargetDirectory_rejectsFileNamedDataDirAndKeepsIt(@TempDir Path dir) throws IOException {
+        Path file = Files.writeString(dir.resolve(App.DATADIRNAME), "user data");
+        DriveChecker.Result result = DriveChecker.validateTargetDirectory(dir.toFile());
+        assertEquals(DriveChecker.Problem.NO_LOCATION, result.problem());
+        assertTrue(result.message().contains("A file named " + App.DATADIRNAME));
+        assertEquals("user data", Files.readString(file));
+    }
+
+    @Test
     void maxFileBytes_limitsFatFamilyOnly() {
         long fat = DriveChecker.FAT_MAX_FILE_BYTES;
         assertEquals(4L * App.GIGABYTE - 1, fat);

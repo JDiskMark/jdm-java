@@ -1152,7 +1152,13 @@ public class App {
         App.benchmark = null;
         App.operation = null;
 
-        if (!validateTargetDirectory(locationDir).ok()) {
+        DriveChecker.Result access = validateTargetDirectory(locationDir);
+        if (!access.ok()) {
+            err("Benchmark aborted: " + access.message().lines().findFirst().orElse("")
+                    + " (" + locationDir + ")");
+            if (mode == Mode.GUI && Gui.mainFrame != null) {
+                DriveCheckDialogs.show(access);
+            }
             return;
         }
 
@@ -1171,13 +1177,7 @@ public class App {
             return;
         }
 
-        // 2. check can write to location
-        if (locationDir.canWrite() == false) {
-            msg("Selected directory can not be written to... aborting");
-            return;
-        }
-
-        // 3. check enough disk space for the configured benchmark
+        // 2. check enough disk space for the configured benchmark
         DriveChecker.Result check = DriveChecker.checkDiskSpace(locationDir);
         if (check.ok()) {
             check = DriveChecker.checkMaxFileSize(locationDir);
@@ -1189,18 +1189,18 @@ public class App {
             return;
         }
 
-        // 4. update state
+        // 3. update state
         Gui.eventsNeedAttention = false;
         state = State.DISK_TEST_STATE;
         if (mode == Mode.GUI) {
             Gui.mainFrame.adjustSensitivity();
         }
 
-        // 5. create data dir reference
+        // 4. create data dir reference
         dataDir = new File(locationDir.getAbsolutePath() + File.separator + DATADIRNAME);
         LockedTestData.awaitStartupCleanup();
 
-        // 6. remove existing test data if present; abort if it can't be removed
+        // 5. remove existing test data if present; abort if it can't be removed
         // so the run doesn't fail on a locked or stale test file. Test data an
         // earlier Direct I/O run left locked on this drive can't be removed
         // until JDiskMark exits, so this run uses a fresh folder instead (#268).
@@ -1226,7 +1226,7 @@ public class App {
             }
         }
 
-        // 7. create the data dir and make sure it is usable; a folder deleted
+        // 6. create the data dir and make sure it is usable; a folder deleted
         // while another program has it open can vanish later in the run
         String dirFailure = Util.prepareDirectory(dataDir);
         if (dirFailure != null) {
@@ -1238,7 +1238,7 @@ public class App {
             return;
         }
 
-        // 8. start benchmark job thread
+        // 7. start benchmark job thread
         switch (mode) {
             case GUI -> {
                 worker = new BenchmarkWorker();
