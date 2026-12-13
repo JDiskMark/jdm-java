@@ -169,6 +169,15 @@ class BenchmarkRunnerTest {
     }
 
     @Test
+    void validateTargetDirectory_rejectsFileNamedDataDirAndKeepsIt(@TempDir Path dir) throws IOException {
+        Path file = Files.writeString(dir.resolve(App.DATADIRNAME), "user data");
+        DriveChecker.Result result = DriveChecker.validateTargetDirectory(dir.toFile());
+        assertEquals(DriveChecker.Problem.NO_LOCATION, result.problem());
+        assertTrue(result.message().contains("A file named " + App.DATADIRNAME));
+        assertEquals("user data", Files.readString(file));
+    }
+
+    @Test
     void maxFileBytes_limitsFatFamilyOnly() {
         long fat = DriveChecker.FAT_MAX_FILE_BYTES;
         assertEquals(4L * App.GIGABYTE - 1, fat);

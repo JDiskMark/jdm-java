@@ -467,8 +467,11 @@ public class DrivePanel extends JPanel {
             @Override
             protected File doInBackground() {
                 File resolved = resolveLocationForRoot(entry.root);
-                // with no writable location found, check the root so the dialog explains why
-                check = DriveChecker.validateTargetDirectory(resolved != null ? resolved : entry.root);
+                if (resolved == null) {
+                    // the resolver uses File.canWrite(); the probe decides, and the root is used when it passes
+                    resolved = entry.root;
+                }
+                check = DriveChecker.validateTargetDirectory(resolved);
                 return resolved;
             }
 
@@ -486,7 +489,6 @@ public class DrivePanel extends JPanel {
                     DriveCheckDialogs.show(check);
                     return;
                 }
-                if (resolved == null) return;
 
                 App.setLocationDir(resolved);
                 App.saveConfig();

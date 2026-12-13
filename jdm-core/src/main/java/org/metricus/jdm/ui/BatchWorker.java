@@ -131,11 +131,13 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
         App.loadProfile(profile);
         File resolved = DriveChecker.resolveLocationForRoot(driveLocation);
         if (resolved == null) {
-            // report the probe's permission reason rather than a generic failure
+            // the resolver uses File.canWrite(); trust the probe and use the root when it passes
             DriveChecker.Result access = DriveChecker.validateTargetDirectory(driveLocation);
-            throw new IllegalStateException(access.ok()
-                    ? "No writable location found on " + driveLocation.getAbsolutePath()
-                    : access.message().lines().findFirst().orElse("") + " (" + driveLocation + ")");
+            if (!access.ok()) {
+                throw new IllegalStateException(
+                        access.message().lines().findFirst().orElse("") + " (" + driveLocation + ")");
+            }
+            resolved = driveLocation;
         }
         App.locationDir = resolved;
         App.dataDir = new File(resolved.getAbsolutePath() + File.separator + App.DATADIRNAME);

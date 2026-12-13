@@ -142,6 +142,13 @@ public class DriveChecker {
         }
 
         File dataDir = new File(targetLocation, App.DATADIRNAME);
+        if (dataDir.exists() && !dataDir.isDirectory()) {
+            // a run would fail to create the folder, and removing old test data would delete this file
+            String msg = "A file named " + App.DATADIRNAME + " already exists at " + targetLocation
+                    + ".\nRename or remove it, or choose a different location.";
+            LOG.log(Level.WARNING, msg);
+            return Result.fail(Problem.NO_LOCATION, msg, targetLocation);
+        }
         File probeDir = dataDir.isDirectory() ? dataDir : targetLocation;
         Access access = probeAccess(probeDir);
         if (!access.ok()) {
