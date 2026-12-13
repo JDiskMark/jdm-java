@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>jdiskmark</groupId>
+        <groupId>org.metricus</groupId>
         <artifactId>jdm-dist</artifactId>
         <version>${revision}</version>
     </parent>

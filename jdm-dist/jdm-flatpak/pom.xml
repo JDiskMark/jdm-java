@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>jdiskmark</groupId>
+        <groupId>org.metricus</groupId>
         <artifactId>jdm-dist</artifactId>
         <version>${revision}</version>
     </parent>
@@ -50,7 +50,7 @@
                                         <mkdir dir="${flatpak.staging.dir}"/>
                                         
                                         <!-- Copy shaded JAR -->
-                                        <copy file="${project.basedir}/../../jdm-core/target/jdm-core-${project.version}.jar"
+                                        <copy file="${project.basedir}/../../jdm-core/target/jdiskmark-${project.version}.jar"
                                               tofile="${flatpak.staging.dir}/jdiskmark.jar"/>
                                               
                                         <!-- Copy non-XML Flatpak resources (binary-safe plain copy) -->

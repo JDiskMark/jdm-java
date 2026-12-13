@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>jdiskmark</groupId>
+        <groupId>org.metricus</groupId>
         <artifactId>jdm-java</artifactId>
         <version>${revision}</version>
     </parent>
@@ -26,8 +26,8 @@
 
     <dependencies>
         <dependency>
-            <groupId>jdiskmark</groupId>
-            <artifactId>jdm-core</artifactId>
+            <groupId>org.metricus</groupId>
+            <artifactId>jdiskmark</artifactId>
             <version>${project.version}</version>
         </dependency>
     </dependencies>

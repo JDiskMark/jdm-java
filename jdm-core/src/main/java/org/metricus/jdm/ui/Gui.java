@@ -1764,6 +1764,18 @@ public final class Gui {
             return;
         }
 
+        // smartctl is not bundled with the portable jar or slim packages: tell the
+        // user what to install (or to run as admin) before any elevation prompt.
+        String unavailable = Smart.unavailableReason();
+        if (unavailable != null) {
+            App.msg(unavailable);
+            if (smartPanel != null) {
+                smartPanel.clear();
+                smartPanel.setStatus(unavailable);
+            }
+            return;
+        }
+
         // On Windows, if not already admin, escalation will trigger a UAC prompt.
         if (App.isWindows() && !App.isAdmin && smartPanel != null) {
             smartPanel.setStatus("A Windows security (UAC) prompt will appear to authorise SMART access...");

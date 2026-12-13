@@ -66,12 +66,6 @@ public class UtilOs {
         return false;
     }
 
-    /** The disk model power shell utility. */
-    public static final String DISK_MODEL_PS_FILENAME = "disk-model.ps1";
-    
-    /** The capacity power shell utility. */
-    public static final String CAPACITY_PS_FILENAME = "capacity.ps1";
-
     /** Outcome of an elevated disk cache drop attempt. */
     public enum CacheDropResult {
         /** Cache was dropped. */
@@ -170,13 +164,24 @@ public class UtilOs {
         }
     }
     
-    private static boolean isOnPath(String executable) {
+    /** True when {@code executable} is an executable file in a {@code PATH} directory. */
+    public static boolean isOnPath(String executable) {
+        return findOnPath(executable) != null;
+    }
+
+    /**
+     * Absolute path of {@code executable} in the first {@code PATH} directory
+     * that contains it, or {@code null} when it is not on {@code PATH}.
+     */
+    public static String findOnPath(String executable) {
         String path = System.getenv("PATH");
-        if (path == null) return false;
+        if (path == null) return null;
         for (String dir : path.split(File.pathSeparator)) {
-            if (new File(dir, executable).canExecute()) return true;
+            if (dir.isBlank()) continue;
+            File candidate = new File(dir.trim(), executable);
+            if (candidate.isFile() && candidate.canExecute()) return candidate.getAbsolutePath();
         }
-        return false;
+        return null;
     }
     
     /**

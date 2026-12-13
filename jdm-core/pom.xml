@@ -5,13 +5,13 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>jdiskmark</groupId>
+        <groupId>org.metricus</groupId>
         <artifactId>jdm-java</artifactId>
         <version>${revision}</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>jdm-core</artifactId>
+    <artifactId>jdiskmark</artifactId>
     <packaging>jar</packaging>
 
     <dependencies>
@@ -483,14 +483,9 @@
                         </goals>
                         <configuration>
                             <target>
-                                <!-- Copy Windows runtime assets into target/ so jpackage
-                                     bundles them into the MSI app/ directory.
-                                     UtilOs.java falls back to "./app/<file>" when the
-                                     script is not found next to the CWD. -->
-                                <copy file="${project.basedir}/capacity.ps1"
-                                      todir="${project.build.directory}" overwrite="true"/>
-                                <copy file="${project.basedir}/disk-model.ps1"
-                                      todir="${project.build.directory}" overwrite="true"/>
+                                <!-- Copy EmptyStandbyList.exe into target/ so jpackage
+                                     bundles it into the MSI app/ directory, where the
+                                     elevated agent runs it to clear the disk cache. -->
                                 <copy file="${project.basedir}/EmptyStandbyList.exe"
                                       todir="${project.build.directory}" overwrite="true"/>
                             </target>

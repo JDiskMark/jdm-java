@@ -166,12 +166,13 @@ team members.
 | Build system | Maven (migrated from Ant; `build.xml` retained for reference only) |
 | Active development branch | `dev` |
 | Entry point | `org.metricus.jdm.App` |
+| Maven coordinates | `org.metricus:jdiskmark` (module folder `jdm-core/`; other modules use groupId `org.metricus` and are never published) |
 
 ### Module Structure
 
 ```
 jdm-java/                    ← root POM (aggregator)
-├── jdm-core/                ← application source (fat jar via maven-shade-plugin)
+├── jdm-core/                ← application source, artifact `jdiskmark` (fat jar via maven-shade-plugin)
 └── jdm-dist/                ← packaging aggregator
     ├── jdm-deb/             ← Linux .deb — fat pkg, bundled JRE  (-Plinux-deb)
     ├── jdm-deb-slim/        ← Linux .deb — slim pkg, system JRE  (-Plinux-deb-slim)
@@ -191,6 +192,7 @@ jdm-java/                    ← root POM (aggregator)
 | Fat DEB (Linux only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-deb -am -Plinux-deb` |
 | Slim DEB (Linux only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-deb-slim -am -Plinux-deb-slim` |
 | Windows MSI (Windows only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-msi -am -Pwindows-msi` |
+| Portable jar (any OS) | `mvn clean install -pl jdm-core -am` → `jdm-core/target/jdiskmark-<version>.jar` |
 
 ### Version Properties
 

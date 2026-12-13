@@ -1,7 +1,5 @@
 package org.metricus.jdm.os;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -27,8 +25,6 @@ import java.util.regex.Pattern;
 import org.metricus.jdm.App;
 import org.metricus.jdm.model.DiskUsageInfo;
 import org.metricus.jdm.model.Smart;
-import static org.metricus.jdm.os.UtilOs.CAPACITY_PS_FILENAME;
-import static org.metricus.jdm.os.UtilOs.DISK_MODEL_PS_FILENAME;
 import org.metricus.jdm.util.Util;
 
 
@@ -75,74 +71,6 @@ public final class UtilsWin {
         System.out.println("content " + Arrays.toString(content));
     }
     
-    /**
-     * This method became obsolete with an updated version of windows 10. 
-     * A newer version of the method is used.
-     * * Get the drive model description based on the windows drive letter. 
-     * Uses the powershell script disk-model.ps1
-     * * This appears to be the output of the original ps script before the update:
-     * * d:\>powershell -ExecutionPolicy ByPass -File tmp.ps1
-
-        DiskSize    : 128034708480
-        RawSize     : 117894545408
-        FreeSpace   : 44036825088
-        Disk        : \\.\PHYSICALDRIVE1
-        DriveLetter : C:
-        DiskModel   : SanDisk SD6SF1M128G
-        VolumeName  : OS_Install
-        Size        : 117894541312
-        Partition   : Disk #1, Partition #2
-
-        DiskSize    : 320070320640
-        RawSize     : 320070836224
-        FreeSpace   : 29038071808
-        Disk        : \\.\PHYSICALDRIVE2
-        DriveLetter : E:
-        DiskModel   : TOSHIBA External USB 3.0 USB Device
-        VolumeName  : TOSHIBA EXT
-        Size        : 320070832128
-        Partition   : Disk #2, Partition #0
-
-     * We should be able to modify the new parser to detect the 
-     * output type and adjust parsing as needed.
-     * * @param driveLetter The single character drive letter.
-     * @return Disk Drive Model description or empty string if not found.
-     */
-    @Deprecated
-    public static String getDriveModelLegacy(String driveLetter) {
-        try {
-            Process p = Runtime.getRuntime().exec("powershell -ExecutionPolicy ByPass -File disk-model.ps1");
-            p.waitFor();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()));
-            String line = reader.readLine();
-
-            String curDriveLetter = null;
-            String curDiskModel = null;
-            while (line != null) {
-                System.out.println(line);
-                if (line.trim().isEmpty()) {
-                    if (curDriveLetter != null && curDiskModel != null &&
-                            curDriveLetter.equalsIgnoreCase(driveLetter)) {
-                        return curDiskModel;
-                    }
-                }
-                if (line.contains("DriveLetter : ")) {
-                    curDriveLetter = line.split(" : ")[1].substring(0, 1);
-                    System.out.println("current letter=" + curDriveLetter);
-                }
-                if (line.contains("DiskModel   : ")) {
-                    curDiskModel = line.split(" : ")[1];
-                    System.out.println("current model=" + curDiskModel);
-                }
-                line = reader.readLine();
-            }
-        }
-        catch(IOException | InterruptedException e) {
-            Logger.getLogger(UtilOs.class.getName()).log(Level.SEVERE, null, e);
-        }
-        return null;
-    }
-    
     public static String getDriveLetter(Path dataDirPath) {
         // get disk info for windows
         String driveLetter = dataDirPath.getRoot().toFile().toString().split(":")[0];
@@ -154,45 +82,28 @@ public final class UtilsWin {
     }
     
     /**
-     * Get the drive model description based on the windows drive letter. 
-     * Uses the powershell script disk-model.ps1
-     * * Parses output such as the following:
-     * * DiskModel                          DriveLetter
-     * ---------                          -----------
-     * ST31500341AS ATA Device            D:         
-     * Samsung SSD 850 EVO 1TB ATA Device C:         
-     * * Tested on Windows 10 on 3/6/2017
-     * * @param driveLetter as a string
-     * @return the model as a string
+     * Get the drive model ({@code Win32_DiskDrive.Model}) for a Windows drive
+     * letter by following the drive letter to its partition and disk, e.g.
+     * {@code Samsung SSD 990 PRO 4TB}. Same value the former disk-model.ps1
+     * returned, so stored and uploaded model names stay consistent.
+     *
+     * @param driveLetter single drive letter (e.g. "C" or "C:")
+     * @return the model, or null if unavailable
      */
     public static String getDriveModel(String driveLetter) {
-        // match powershell uppercase output
-        driveLetter = driveLetter.toUpperCase();
-        File diskModelPsFile = new File(DISK_MODEL_PS_FILENAME);
-        if (!diskModelPsFile.exists()) {
-            diskModelPsFile = new File(".//app//" + DISK_MODEL_PS_FILENAME);
+        if (driveLetter == null || !driveLetter.trim().matches(DRIVE_LETTER_PATTERN)) {
+            return null;
         }
-        
-        try {
-            ProcessBuilder pb = new ProcessBuilder("powershell", "-ExecutionPolicy", 
-                    "ByPass", "-File", diskModelPsFile.getAbsolutePath());
-            pb.redirectErrorStream(true);
-            Process process = pb.start();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (App.verbose) {
-                    System.out.println(line);
-                }
-                if (line.trim().endsWith(driveLetter + ":")) {
-                    String model = line.split(driveLetter + ":")[0].trim();
-                    return model;
-                }
-            }
-        } catch (IOException e) {
-            LOGGER.log(Level.SEVERE, "IO exception getting model", e);
+        String letter = driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT);
+        String model = runPowerShellOneLiner(
+                "Get-CimInstance Win32_LogicalDisk | Where-Object DeviceID -eq '" + letter + ":'"
+                        + " | Get-CimAssociatedInstance -ResultClassName Win32_DiskPartition"
+                        + " | Get-CimAssociatedInstance -ResultClassName Win32_DiskDrive"
+                        + " | Select-Object -First 1 -ExpandProperty Model");
+        if (model == null) {
+            LOGGER.log(Level.WARNING, "Drive model not detected for {0}:", letter);
         }
-        return null;
+        return model;
     }
     
     /**
@@ -207,7 +118,7 @@ public final class UtilsWin {
      * @return the bus type string, or null if unavailable
      */
     public static String getDriveInterface(String driveLetter) {
-        String letter = driveLetter.trim().substring(0, 1).toUpperCase();
+        String letter = driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT);
         String busType = validValue(runPowerShellOneLiner(
                 "Get-Partition -DriveLetter '" + letter + "' -ErrorAction Stop"
                         + " | Get-Disk -ErrorAction Stop | Select-Object -ExpandProperty BusType"),
@@ -231,6 +142,8 @@ public final class UtilsWin {
     private static final String BUS_TYPE_PATTERN = "[A-Za-z0-9][A-Za-z0-9 ]*";
     private static final String FILESYSTEM_PATTERN = "[A-Za-z0-9]+";
     private static final String NUMBER_PATTERN = "\\d+";
+    private static final String DRIVE_LETTER_PATTERN = "[A-Za-z]:?";
+    private static final double BYTES_PER_GB = 1024d * 1024 * 1024;
 
     /**
      * Returns {@code value} when it matches {@code pattern}, otherwise {@code null},
@@ -243,62 +156,35 @@ public final class UtilsWin {
         return null;
     }
     
+    /**
+     * Total, free and used space of a Windows drive in GB (2 decimals), read
+     * directly from the file system.
+     *
+     * @param driveLetter single drive letter (e.g. "C" or "C:")
+     * @return the usage, with zero values if the drive is unavailable
+     */
     public static DiskUsageInfo getCapacity(String driveLetter) {
-        File capacityPsFile = new File(CAPACITY_PS_FILENAME);
-        if (!capacityPsFile.exists()) {
-            capacityPsFile = new File(".//app//" + CAPACITY_PS_FILENAME);
-        }
-        
         DiskUsageInfo usageInfo = new DiskUsageInfo();
-        
-        try {
-            ProcessBuilder pb = new ProcessBuilder("powershell", "-ExecutionPolicy", 
-                    "ByPass", "-File", capacityPsFile.getAbsolutePath(), driveLetter);
-            
-            // FIX: Set to false so error messages don't get mixed into the JSON output
-            pb.redirectErrorStream(false); 
-            
-            final Process process = pb.start();
-            
-            // Create a thread to handle the error stream
-            Thread errorThread = new Thread(() -> {
-                try (BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))) {
-                    String errorLine;
-                    while ((errorLine = errorReader.readLine()) != null) {
-                        LOGGER.log(Level.SEVERE, "PowerShell script error: {0}", errorLine);
-                    }
-                } catch (IOException e) {
-                    LOGGER.log(Level.SEVERE, "Error reading from error stream", e);
-                }
-            });
-            errorThread.start();
-            
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
-                StringBuilder jsonBuilder = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    jsonBuilder.append(line);
-                }
-                
-                String jsonOutput = jsonBuilder.toString().trim();
-                
-                // FIX: Guard clause. Only parse if it actually looks like JSON.
-                if (jsonOutput.isEmpty() || !jsonOutput.startsWith("{")) {
-                    LOGGER.log(Level.WARNING, "PowerShell returned non-JSON data: {0}", jsonOutput);
-                    return usageInfo; // Returns default 0 values to prevent a UI crash
-                }
-                
-                ObjectMapper objectMapper = new ObjectMapper();
-                JsonNode rootNode = objectMapper.readTree(jsonOutput);
-                usageInfo.totalGb = rootNode.get("TotalSpaceGb").asDouble(); 
-                usageInfo.freeGb = rootNode.get("FreeSpaceGb").asDouble();
-                usageInfo.usedGb = rootNode.get("UsedSpaceGb").asDouble();
-                usageInfo.calcPercentageUsed(); 
-            }
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Exception retrieving disk capacity: " + e.getLocalizedMessage(), e);
+        if (driveLetter == null || !driveLetter.trim().matches(DRIVE_LETTER_PATTERN)) {
+            LOGGER.log(Level.WARNING, "Capacity not available for drive: {0}", driveLetter);
+            return usageInfo;
         }
+        File root = new File(driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT) + ":\\");
+        long totalBytes = root.getTotalSpace();
+        if (totalBytes == 0) {
+            LOGGER.log(Level.WARNING, "Capacity not available for drive: {0}", root);
+            return usageInfo;
+        }
+        long freeBytes = root.getFreeSpace();
+        usageInfo.totalGb = toGb(totalBytes);
+        usageInfo.freeGb = toGb(freeBytes);
+        usageInfo.usedGb = toGb(totalBytes - freeBytes);
+        usageInfo.calcPercentageUsed();
         return usageInfo;
+    }
+
+    private static double toGb(long bytes) {
+        return Math.round(bytes / BYTES_PER_GB * 100) / 100.0;
     }
     
     /**
@@ -768,7 +654,7 @@ public final class UtilsWin {
         if (driveLetter == null || driveLetter.trim().isEmpty()) {
             return null;
         }
-        String letter = driveLetter.trim().substring(0, 1).toUpperCase();
+        String letter = driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT);
         
         // 1. Try using Get-Partition
         String diskNum = runPowerShellOneLiner(
