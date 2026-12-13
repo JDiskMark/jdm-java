@@ -45,6 +45,51 @@ jobs:
           if-no-files-found: error
           archive: false
 
+  # --- LINUX DEB BUILD, ARM64 (Raspberry Pi OS 64-bit) ---
+  # Native arm64 runner: jpackage only builds for the host architecture.
+  # ubuntu-22.04-arm (glibc 2.35) keeps the launcher compatible with Bookworm (glibc 2.36).
+  build-linux-deb-arm64:
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          architecture: 'aarch64'
+          cache: maven
+
+      - name: Update Version
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          mvn versions:set -DnewVersion=$VERSION -DgenerateBackupPoms=false
+
+      - name: Build Debian Package (arm64)
+        # smartctl-linux-arm64 (root pom) auto-activates on aarch64 to bundle the arm64 smartctl.
+        run: mvn clean install -pl jdm-core,jdm-dist/jdm-deb -am -Plinux-deb --no-transfer-progress
+
+      - name: Smoke test — verify DEB contents
+        run: |
+          DEB=$(ls jdm-dist/jdm-deb/target/*.deb)
+          test "$(dpkg-deb -f "$DEB" Architecture)" = "arm64"
+          sudo dpkg -i "$DEB" || true
+          /opt/jdiskmark/bin/jdiskmark --help
+          jdiskmark --help
+          test -x /opt/jdiskmark/smartctl/smartctl
+          /opt/jdiskmark/smartctl/smartctl --version
+          echo "DEB arm64 smoke test passed"
+
+      - name: Upload DEB Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: deb-package-arm64
+          path: jdm-dist/jdm-deb/target/*.deb
+          if-no-files-found: error
+          archive: false
+
   # --- WINDOWS MSI BUILD ---
   build-windows-msi:
     runs-on: windows-latest
@@ -214,7 +259,7 @@ jobs:
 
   # --- CREATE GITHUB RELEASE ---
   create-release:
-    needs: [build-linux-deb, build-windows-msi, build-linux-rpm, build-linux-flatpak, build-macos-pkg]
+    needs: [build-linux-deb, build-linux-deb-arm64, build-windows-msi, build-linux-rpm, build-linux-flatpak, build-macos-pkg]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,0 +1,112 @@
+name: Linux DEB ARM64 Build
+
+on:
+  push:
+    branches: [ "dev", "release/**" ]
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
+      - 'docs/**'
+  pull_request:
+    branches: [ "**" ]
+  workflow_dispatch:
+    inputs:
+      disable_ci_label:
+        description: 'Skip CI pre-release label and pass POM version through unchanged'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  # --- LINUX DEBIAN FAT BUILD, ARM64 (jpackage, bundled JRE) ---
+  # Target: 64-bit Raspberry Pi OS (Bookworm / Trixie) and other arm64 Debian derivatives.
+  # jpackage only builds for the host architecture, so this runs on a native arm64 runner.
+  # ubuntu-22.04-arm (glibc 2.35) is older than Bookworm (glibc 2.36), so the
+  # jpackage launcher links against a glibc that Raspberry Pi OS provides.
+  build-deb-fat-arm64:
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          architecture: 'aarch64'
+          cache: maven
+
+      - name: Compute CI version
+        id: ver
+        uses: ./.github/actions/ci-version
+        with:
+          disable_ci_label: ${{ inputs.disable_ci_label || false }}
+
+      - name: Build Fat Debian Package (arm64)
+        # The root pom's smartctl-linux-arm64 profile auto-activates on aarch64 and
+        # points the smartctl download at the jdm-deps linux-arm64 build.
+        run: |
+          mvn clean install -pl jdm-core,jdm-dist/jdm-deb -am -Plinux-deb \
+            -Drevision=${{ steps.ver.outputs.install_version }} \
+            -Ddisplay.version=${{ steps.ver.outputs.display_version }} \
+            --no-transfer-progress
+
+      - name: Verify package architecture
+        run: |
+          DEB=$(ls jdm-dist/jdm-deb/target/*.deb)
+          dpkg-deb -I "$DEB"
+          ARCH=$(dpkg-deb -f "$DEB" Architecture)
+          if [ "$ARCH" != "arm64" ]; then
+            echo "Expected Architecture: arm64, got: $ARCH" >&2
+            exit 1
+          fi
+          WORK=$(mktemp -d)
+          dpkg-deb -x "$DEB" "$WORK"
+          file "$WORK/opt/jdiskmark/smartctl/smartctl" | tee /dev/stderr | grep -q 'ARM aarch64' || {
+            echo "Bundled smartctl is missing or not an aarch64 binary" >&2
+            exit 1
+          }
+
+      - name: Upload Fat DEB ARM64 Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: jdiskmark-deb-fat-arm64
+          path: jdm-dist/jdm-deb/target/*.deb
+          if-no-files-found: error
+          # archive:false uploads the raw .deb (no zip wrapper) from the Actions tab
+          archive: false
+
+  # --- RASPBERRY PI OS COMPAT CHECK ---
+  # Raspberry Pi OS 64-bit uses the Debian arm64 userland, so installing into
+  # debian:bookworm / debian:trixie containers on an arm64 runner reproduces it.
+  smoke-deb-fat-arm64:
+    needs: build-deb-fat-arm64
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        debian: [ bookworm, trixie ]
+    container: debian:${{ matrix.debian }}
+    steps:
+      - name: Download Fat DEB ARM64 Artifact
+        # archive:false stores the artifact under the actual filename, not the name
+        # parameter — match by architecture suffix.
+        uses: actions/download-artifact@v8
+        with:
+          pattern: jdiskmark*_arm64.deb
+          merge-multiple: true
+
+      - name: Install and smoke test on Debian ${{ matrix.debian }} arm64
+        # apt resolves the jpackage-computed library dependencies, as it would on a Pi.
+        run: |
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./*.deb
+          /opt/jdiskmark/bin/jdiskmark --help
+          jdiskmark --help
+          # Verify bundled smartctl was installed correctly
+          test -x /opt/jdiskmark/smartctl/smartctl
+          /opt/jdiskmark/smartctl/smartctl --version
