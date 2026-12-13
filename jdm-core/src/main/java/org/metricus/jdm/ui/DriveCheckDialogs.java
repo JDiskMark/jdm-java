@@ -23,9 +23,12 @@ public final class DriveCheckDialogs {
     public static void show(DriveChecker.Result result) {
         if (result.ok()) return;
         switch (result.problem()) {
-            case NO_LOCATION, CANNOT_CREATE_DATA_DIR, NO_ACCESS ->
+            case NO_LOCATION ->
                     JOptionPane.showMessageDialog(Gui.mainFrame, result.message(),
                             "Target location access error", JOptionPane.ERROR_MESSAGE);
+            case NO_ACCESS ->
+                    JOptionPane.showMessageDialog(Gui.mainFrame, result.message(),
+                            "Permissions Do Not Allow Benchmarking", JOptionPane.ERROR_MESSAGE);
             case INSUFFICIENT_SPACE ->
                     JOptionPane.showMessageDialog(Gui.mainFrame, result.message(),
                             "Insufficient disk space", JOptionPane.WARNING_MESSAGE);

@@ -482,7 +482,11 @@ public class DrivePanel extends JPanel {
                     LOG.log(Level.WARNING, "drive selection failed for " + entry.root, ex);
                     return;
                 }
-                if (resolved == null) return;
+                if (resolved == null) {
+                    // no location on this drive the user can write to
+                    DriveCheckDialogs.show(DriveChecker.validateTargetDirectory(entry.root));
+                    return;
+                }
                 // re-validate on the EDT so the failure dialog is shown
                 if (!valid) {
                     DriveChecker.Result check = DriveChecker.validateTargetDirectory(resolved);
@@ -654,12 +658,13 @@ public class DrivePanel extends JPanel {
                 String sectorSize  = details.sectorSize();
                 File testDir = new File(testPath);
                 File accessDir = testDir.isDirectory() ? testDir : dir;
+                DriveChecker.Access access = DriveChecker.probeAccess(accessDir);
                 return new String[]{
                     model, partition,
                     usage.toDisplayString(),
                     String.valueOf(usage.percentUsed),
-                    accessDir.canRead()  ? "✓" : "✗",
-                    accessDir.canWrite() ? "✓" : "✗",
+                    access.read()  ? "✓" : "✗",
+                    access.write() ? "✓" : "✗",
                     filesystem, busDisplay, sectorSize
                 };
             }

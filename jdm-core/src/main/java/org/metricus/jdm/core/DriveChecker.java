@@ -1,6 +1,10 @@
 package org.metricus.jdm.core;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -22,7 +26,7 @@ public class DriveChecker {
 
     /** Why a check failed. */
     public enum Problem {
-        NO_LOCATION, CANNOT_CREATE_DATA_DIR, NO_ACCESS,
+        NO_LOCATION, NO_ACCESS,
         INSUFFICIENT_SPACE, SPACE_HELD_BY_LOCKED_DATA, FILE_TOO_LARGE
     }
 
@@ -44,8 +48,76 @@ public class DriveChecker {
     }
 
     /**
-     * Validates a target directory for benchmarking by checking if "jdm-data"
-     * folder is missing and checking read/write permissions.
+     * Read and write access to a directory as found by {@link #probeAccess}.
+     */
+    public record Access(boolean read, boolean write) {
+        public boolean ok() { return read && write; }
+    }
+
+    /**
+     * Probes access by listing {@code dir} and by creating a temporary folder in
+     * it with a small file inside, then deleting both. This mirrors a benchmark,
+     * which creates its test data folder and files in it; a folder is used because
+     * some locations (e.g. {@code C:\}) allow creating folders but not files.
+     * Unlike {@link File#canWrite()}, which on Windows only reflects the read-only
+     * attribute, this honours file system permissions (Windows ACLs, POSIX
+     * ownership and mode, read-only mounts).
+     * @param dir an existing directory
+     * @return the access found
+     */
+    public static Access probeAccess(File dir) {
+        Path p = dir.toPath();
+        boolean read;
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(p)) {
+            read = true;
+        } catch (IOException | SecurityException e) {
+            read = false;
+        }
+        boolean write;
+        try {
+            Path probeDir = Files.createTempDirectory(p, ".jdm-access-");
+            try {
+                Path probe = probeDir.resolve("probe.tmp");
+                try {
+                    Files.write(probe, new byte[] { 0 });
+                } finally {
+                    Files.deleteIfExists(probe);
+                }
+            } finally {
+                Files.deleteIfExists(probeDir);
+            }
+            write = true;
+        } catch (IOException | SecurityException e) {
+            write = false;
+        }
+        return new Access(read, write);
+    }
+
+    /** Explains that the permissions on {@code dir} do not allow a benchmark. */
+    static String permissionMessage(File dir, Access access) {
+        return """
+                The permissions on this location do not allow benchmarking.
+
+                    Location : %s
+                    Read     : %s
+                    Write    : %s
+
+                A benchmark creates, writes, reads and deletes test files here.
+                Choose a different drive or folder, or have the owner or an
+                administrator give your account read and write permission.
+
+                Windows also denies access to a folder that was deleted while
+                another program (e.g. File Explorer) still has it open; close
+                that program and try again."""
+                .formatted(dir, access.read() ? "allowed" : "denied",
+                        access.write() ? "allowed" : "denied");
+    }
+
+    /**
+     * Validates a target directory for benchmarking without changing it. The
+     * "jdm-data" folder is only created when a benchmark runs
+     * ({@code Util.prepareDirectory}), so this probes an existing "jdm-data",
+     * whose permissions may differ from its location, or else the location.
      * @param targetLocation location to validate
      * @return the check result
      */
@@ -56,25 +128,18 @@ public class DriveChecker {
             LOG.log(Level.SEVERE, msg);
             return Result.fail(Problem.NO_LOCATION, msg, null);
         }
-
-        File dataDir = new File(targetLocation, App.DATADIRNAME);
-
-        if (!dataDir.exists() && !dataDir.mkdirs()) {
-            String msg = "Cannot create data directory at: " + dataDir +
-                    "\nCheck permissions and try again.";
-            LOG.log(Level.SEVERE, msg);
-            return Result.fail(Problem.CANNOT_CREATE_DATA_DIR, msg, targetLocation);
+        if (!targetLocation.isDirectory()) {
+            String msg = "Target location not found: " + targetLocation;
+            LOG.log(Level.WARNING, msg);
+            return Result.fail(Problem.NO_LOCATION, msg, targetLocation);
         }
 
-        if (!dataDir.canRead() || !dataDir.canWrite()) {
-
-            String msg = """
-                      Target location does not allow drive access.
-                      Read Permission : %b
-                      Write Permission : %b
-                    """.formatted(dataDir.canRead(), dataDir.canWrite());
-
-            LOG.log(Level.SEVERE, msg);
+        File dataDir = new File(targetLocation, App.DATADIRNAME);
+        File probeDir = dataDir.isDirectory() ? dataDir : targetLocation;
+        Access access = probeAccess(probeDir);
+        if (!access.ok()) {
+            String msg = permissionMessage(probeDir, access);
+            LOG.log(Level.WARNING, msg);
             return Result.fail(Problem.NO_ACCESS, msg, targetLocation);
         }
         return Result.OK;

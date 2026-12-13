@@ -97,6 +97,15 @@ and `ui.theme` implementations.
 Dialogs stay out of `core` and `util`. Non-UI classes return a result and the
 caller in `ui` shows the dialog through a static `*Dialogs` helper:
 `DriveChecker` returns `DriveChecker.Result`, shown by `DriveCheckDialogs`;
+`DriveChecker.probeAccess` decides read/write access by listing the folder and
+creating a temporary folder with a file in it, then deleting both, because
+`File.canWrite()` ignores Windows ACLs (a folder, not a file, because roots such
+as `C:\` allow only folders). `validateTargetDirectory` does not change the
+location: it probes an existing `jdm-data`, otherwise the location; `jdm-data`
+itself is only created when a benchmark runs (`Util.prepareDirectory`). A
+location without access shows the "Permissions Do Not Allow Benchmarking"
+dialog when it is selected and when a run is started (batch skips the drive
+with the reason);
 `Exporter` only writes files, and `ExportDialogs` owns the save file chooser
 and prompts. OS process calls such as `UtilOs.revealInFileManager` go in `os`.
 

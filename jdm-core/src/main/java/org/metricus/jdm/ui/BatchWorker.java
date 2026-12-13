@@ -178,11 +178,12 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
                         err);
             }
 
-            if (!DriveChecker.validateTargetDirectory(App.locationDir).ok()) {
+            DriveChecker.Result access = DriveChecker.validateTargetDirectory(App.locationDir);
+            if (!access.ok()) {
                 return new BatchResult.RunResult(drive, driveModel, profile, null,
                         isRetry ? BatchResult.DriveStatus.RETRIED_THEN_SKIPPED
                                 : BatchResult.DriveStatus.SKIPPED,
-                        "Target directory validation failed");
+                        access.message().lines().findFirst().orElse("Target directory validation failed"));
             }
 
             if (!DriveChecker.checkDiskSpace(App.locationDir).ok()) {
