@@ -90,6 +90,8 @@ public class Smart {
      *   <li>Homebrew — {@code /usr/local/bin/smartctl} (Intel) or
      *       {@code /opt/homebrew/bin/smartctl} (Apple Silicon) for dev machines.</li>
      *   <li>{@code /usr/sbin/smartctl} — system fallback for slim-DEB / other Unix.</li>
+     *   <li>{@code PATH} — resolved to an absolute path (e.g. {@code /usr/local/sbin},
+     *       Linuxbrew, Nix); on Windows after the smartmontools install folders.</li>
      * </ol>
      */
     public static String resolveSmartctlPath() {
@@ -144,7 +146,13 @@ public class Smart {
                 LOGGER.info("Using installed smartctl: " + installed);
                 return installed.toString();
             }
-            // 5. System PATH fallback
+            // 5. System PATH fallback, resolved to an absolute path so the agent
+            //    lookup and SMART invocation use the same binary
+            String onPath = UtilOs.findOnPath("smartctl.exe");
+            if (onPath != null) {
+                LOGGER.info("Using smartctl on PATH: " + onPath);
+                return onPath;
+            }
             LOGGER.info("Using system smartctl: smartctl.exe");
             return "smartctl.exe";
         }
@@ -219,8 +227,21 @@ public class Smart {
         }
 
         // 5. System fallback — slim DEB with apt smartmontools, or any other Unix path
-        LOGGER.info("Using system smartctl: /usr/sbin/smartctl");
-        return "/usr/sbin/smartctl";
+        Path system = Path.of("/usr/sbin/smartctl");
+        if (Files.isExecutable(system)) {
+            LOGGER.info("Using system smartctl: " + system);
+            return system.toString();
+        }
+
+        // 6. PATH (e.g. /usr/local/sbin, Linuxbrew, Nix), resolved to an absolute
+        //    path: the privileged shell (pkexec bash) does not keep the user's PATH
+        String onPath = UtilOs.findOnPath("smartctl");
+        if (onPath != null) {
+            LOGGER.info("Using smartctl on PATH: " + onPath);
+            return onPath;
+        }
+        LOGGER.info("smartctl not found, defaulting to " + system);
+        return system.toString();
     }
 
     /** Where users can download smartmontools when it is not bundled. */

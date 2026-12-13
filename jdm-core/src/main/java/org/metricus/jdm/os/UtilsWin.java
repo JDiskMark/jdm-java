@@ -94,7 +94,7 @@ public final class UtilsWin {
         if (driveLetter == null || !driveLetter.trim().matches(DRIVE_LETTER_PATTERN)) {
             return null;
         }
-        String letter = driveLetter.trim().substring(0, 1).toUpperCase();
+        String letter = driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT);
         String model = runPowerShellOneLiner(
                 "Get-CimInstance Win32_LogicalDisk | Where-Object DeviceID -eq '" + letter + ":'"
                         + " | Get-CimAssociatedInstance -ResultClassName Win32_DiskPartition"
@@ -118,7 +118,7 @@ public final class UtilsWin {
      * @return the bus type string, or null if unavailable
      */
     public static String getDriveInterface(String driveLetter) {
-        String letter = driveLetter.trim().substring(0, 1).toUpperCase();
+        String letter = driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT);
         String busType = validValue(runPowerShellOneLiner(
                 "Get-Partition -DriveLetter '" + letter + "' -ErrorAction Stop"
                         + " | Get-Disk -ErrorAction Stop | Select-Object -ExpandProperty BusType"),
@@ -169,7 +169,7 @@ public final class UtilsWin {
             LOGGER.log(Level.WARNING, "Capacity not available for drive: {0}", driveLetter);
             return usageInfo;
         }
-        File root = new File(driveLetter.trim().substring(0, 1).toUpperCase() + ":\\");
+        File root = new File(driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT) + ":\\");
         long totalBytes = root.getTotalSpace();
         if (totalBytes == 0) {
             LOGGER.log(Level.WARNING, "Capacity not available for drive: {0}", root);
@@ -654,7 +654,7 @@ public final class UtilsWin {
         if (driveLetter == null || driveLetter.trim().isEmpty()) {
             return null;
         }
-        String letter = driveLetter.trim().substring(0, 1).toUpperCase();
+        String letter = driveLetter.trim().substring(0, 1).toUpperCase(Locale.ROOT);
         
         // 1. Try using Get-Partition
         String diskNum = runPowerShellOneLiner(
