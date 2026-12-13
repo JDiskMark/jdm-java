@@ -22,7 +22,6 @@
         <module>jdm-rpm</module>
         <module>jdm-flatpak</module>
         <module>jdm-pkg</module>
-        <module>jdm-jar</module>
     </modules>
 
     <dependencies>

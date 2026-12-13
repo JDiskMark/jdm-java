@@ -277,16 +277,17 @@ jobs:
           mvn versions:set -DnewVersion=$VERSION -DgenerateBackupPoms=false
 
       - name: Build Portable JAR
-        run: mvn clean install -pl jdm-core,jdm-dist/jdm-jar -am -Pportable-jar --no-transfer-progress
+        run: mvn clean install -pl jdm-core -am --no-transfer-progress
 
       - name: Smoke test — run --help
-        run: java -jar jdm-dist/jdm-jar/target/jdiskmark-*.jar --help
+        # jdiskmark-*.jar matches the shaded jar only, not original-jdiskmark-*.jar
+        run: java -jar jdm-core/target/jdiskmark-*.jar --help
 
       - name: Upload JAR Artifact
         uses: actions/upload-artifact@v7
         with:
           name: portable-jar
-          path: jdm-dist/jdm-jar/target/jdiskmark-*.jar
+          path: jdm-core/target/jdiskmark-*.jar
           if-no-files-found: error
           archive: false
 

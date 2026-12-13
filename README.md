@@ -326,7 +326,7 @@ On Ubuntu Desktop, the JDK can be installed with:
 | RPM (Linux only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-rpm -am -Plinux-rpm` |
 | Flatpak (Linux only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-flatpak -am -Plinux-flatpak` |
 | macOS PKG (macOS only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-pkg -am -Pmacos-pkg` |
-| Portable fat jar (any OS with Java 25+) | `mvn clean install -pl jdm-core,jdm-dist/jdm-jar -am -Pportable-jar` |
+| Portable fat jar (any OS with Java 25+) | `mvn clean install -pl jdm-core -am` → `jdm-core/target/jdiskmark-<version>.jar` |
 
 ### Windows Disk Cache Drop Development
 

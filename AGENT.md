@@ -180,7 +180,6 @@ jdm-java/                    ← root POM (aggregator)
     ├── jdm-rpm/             ← Linux .rpm — bundled JRE           (-Plinux-rpm)
     ├── jdm-flatpak/         ← Linux Flatpak                      (-Plinux-flatpak)
     ├── jdm-pkg/             ← macOS .pkg                         (-Pmacos-pkg)
-    ├── jdm-jar/             ← portable fat jar, system JRE      (-Pportable-jar)
     └── jdm-zip/             ← legacy zip packager (disabled, kept for reference)
 ```
 
@@ -193,7 +192,7 @@ jdm-java/                    ← root POM (aggregator)
 | Fat DEB (Linux only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-deb -am -Plinux-deb` |
 | Slim DEB (Linux only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-deb-slim -am -Plinux-deb-slim` |
 | Windows MSI (Windows only) | `mvn clean install -pl jdm-core,jdm-dist/jdm-msi -am -Pwindows-msi` |
-| Portable jar (any OS) | `mvn clean install -pl jdm-core,jdm-dist/jdm-jar -am -Pportable-jar` |
+| Portable jar (any OS) | `mvn clean install -pl jdm-core -am` → `jdm-core/target/jdiskmark-<version>.jar` |
 
 ### Version Properties
 
