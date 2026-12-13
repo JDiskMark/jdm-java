@@ -73,6 +73,8 @@
         <smartctl.version>7.5</smartctl.version>
         <smartctl.linux.url>https://github.com/JDiskMark/jdm-deps/releases/download/tools%2Fsmartctl-${smartctl.version}/smartctl-${smartctl.version}-linux-x86_64.tar.gz</smartctl.linux.url>
         <smartctl.linux.sha256>319c62349999858d267e617bb7b0a2e19e8f2eda64482a9bb8bc9096e9f8165b</smartctl.linux.sha256>
+        <smartctl.linux.arm64.url>https://github.com/JDiskMark/jdm-deps/releases/download/tools%2Fsmartctl-${smartctl.version}-linux-arm64/smartctl-${smartctl.version}-linux-arm64.tar.gz</smartctl.linux.arm64.url>
+        <smartctl.linux.arm64.sha256>da005443ad82be7a695a1d4513195fffa03ed89cd51e9b29efddbd277497b786</smartctl.linux.arm64.sha256>
         <smartctl.windows.url>https://github.com/JDiskMark/jdm-deps/releases/download/tools%2Fsmartctl-${smartctl.version}-win64/smartctl-${smartctl.version}-windows-x86_64.zip</smartctl.windows.url>
         <smartctl.windows.sha256>cc32cc0ca24258933953182f0fcacd964c8762b947e96007ff69210a215eccf3</smartctl.windows.sha256>
         <smartctl.macos.url>https://github.com/JDiskMark/jdm-deps/releases/download/tools%2Fsmartctl-${smartctl.version}-macos-arm64/smartctl-${smartctl.version}-macos-arm64.tar.gz</smartctl.macos.url>
@@ -168,6 +170,22 @@
                 <module>jdm-core</module>
                 <module>jdm-dist</module>
             </modules>
+        </profile>
+
+        <!-- Linux arm64 (e.g. Raspberry Pi OS 64-bit): point the jdm-core
+             smartctl-linux download at the aarch64 build. -->
+        <profile>
+            <id>smartctl-linux-arm64</id>
+            <activation>
+                <os>
+                    <name>linux</name>
+                    <arch>aarch64</arch>
+                </os>
+            </activation>
+            <properties>
+                <smartctl.linux.url>${smartctl.linux.arm64.url}</smartctl.linux.url>
+                <smartctl.linux.sha256>${smartctl.linux.arm64.sha256}</smartctl.linux.sha256>
+            </properties>
         </profile>
 
         <profile>
