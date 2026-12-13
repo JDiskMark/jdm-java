@@ -11,7 +11,7 @@
             <useProjectArtifact>false</useProjectArtifact>
             <outputDirectory>/</outputDirectory>
             <includes>
-                <include>jdiskmark:jdm-core</include>
+                <include>org.metricus:jdiskmark</include>
             </includes>
         </dependencySet>
     </dependencySets>

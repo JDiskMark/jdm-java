@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>jdiskmark</groupId>
+        <groupId>org.metricus</groupId>
         <artifactId>jdm-dist</artifactId>
         <version>${revision}</version>
     </parent>
@@ -92,7 +92,7 @@
                                         <!-- install-dir matches name for side-by-side version installs -->
                                         <argument>--install-dir</argument><argument>${app.name} ${project.version}</argument>
                                         <argument>--input</argument><argument>${project.basedir}/../../jdm-core/target</argument>
-                                        <argument>--main-jar</argument><argument>jdm-core-${project.version}.jar</argument>
+                                        <argument>--main-jar</argument><argument>jdiskmark-${project.version}.jar</argument>
                                         <argument>--main-class</argument><argument>org.metricus.jdm.App</argument>
                                         <argument>--java-options</argument><argument>${jvm.run.options}</argument>
                                         <argument>--win-menu</argument>

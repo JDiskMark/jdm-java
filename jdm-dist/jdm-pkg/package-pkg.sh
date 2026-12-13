@@ -33,7 +33,7 @@ if [ -n "$SIGNING_IDENTITY" ]; then
     # to the shaded main jar (Maven fat-jar build embeds FlatLaf dylibs inside it)
     FLATLAF_JAR=$(find "$INPUT_DIR/lib" -name "flatlaf-*.jar" 2>/dev/null | head -n 1)
     if [ -z "$FLATLAF_JAR" ]; then
-        FLATLAF_JAR="$INPUT_DIR/jdm-core-$VERSION.jar"
+        FLATLAF_JAR="$INPUT_DIR/jdiskmark-$VERSION.jar"
     fi
     if [ -f "$FLATLAF_JAR" ]; then
         TEMP_DIR=$(mktemp -d)
@@ -56,7 +56,7 @@ echo "Step 2: Building unsigned app-image..."
 rm -rf "$APP_IMAGE_DIR"
 jpackage --type app-image \
          --input "$INPUT_DIR" \
-         --main-jar "jdm-core-$VERSION.jar" \
+         --main-jar "jdiskmark-$VERSION.jar" \
          --main-class "org.metricus.jdm.App" \
          --name "$APP_NAME" \
          --app-version "1.0.0" \

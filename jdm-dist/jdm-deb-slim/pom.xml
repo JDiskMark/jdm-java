@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>jdiskmark</groupId>
+        <groupId>org.metricus</groupId>
         <artifactId>jdm-dist</artifactId>
         <version>${revision}</version>
     </parent>
@@ -27,7 +27,7 @@
             <build>
                 <plugins>
 
-                    <!-- Step 1: copy + rename the shaded fat-jar from jdm-core
+                    <!-- Step 1: copy + rename the shaded fat-jar from jdiskmark
                          to a stable, version-independent filename so the
                          installed wrapper script never needs updating. -->
                     <plugin>
@@ -42,8 +42,8 @@
                                 <configuration>
                                     <artifactItems>
                                         <artifactItem>
-                                            <groupId>jdiskmark</groupId>
-                                            <artifactId>jdm-core</artifactId>
+                                            <groupId>org.metricus</groupId>
+                                            <artifactId>jdiskmark</artifactId>
                                             <version>${project.version}</version>
                                             <type>jar</type>
                                             <outputDirectory>${project.build.directory}/deb-staging</outputDirectory>

@@ -3,8 +3,8 @@
 # Run with Git Bash on Windows, or native bash on Linux/macOS.
 # Usage: bash scripts/build-local.sh [extra maven args...]
 #
-# Produces Maven coordinate:  jdm-core-<base>-a.<slug>
-#   e.g. on feature/cleanup:  jdm-core-0.8.0-a.f.cleanup
+# Produces Maven coordinate:  jdiskmark-<base>-a.<slug>
+#   e.g. on feature/cleanup:  jdiskmark-0.8.0-a.f.cleanup
 #
 # Also sets display.version with a +MMDD.HHMM timestamp for the title bar/About.
 set -euo pipefail
