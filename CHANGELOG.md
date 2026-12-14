@@ -4,10 +4,9 @@ All notable changes to JDiskMark are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased] — v1.0.0
-- PROPOSED: custom user profiles, save to profile database
 - PROPOSED: cdm compatible benchmarks
-- PROPOSED: #304 per-sample IOPS
-- PROPOSED: #300 free space check for small drives
+- PROPOSED: benchmark and drive comparison
+- PROPOSED: custom user profiles, save to profile database
 
 ## [0.10.0] - jar, arm64, 22.04 fix
 - #314 ⁠arm64 deb build evaluation
@@ -16,9 +15,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - #291 prevent system sleep during runs
 - #325 linux: inhibit desktop screen saver and display blanking during runs
 - PROPOSED: #298 include batch id with benchmarks
-- PROPOSED: #303 uploading past benchmarks, mark those that have been uploaded in db.
+- #303 on-demand portal upload of past benchmarks and batches (right-click or Action menu), sync status stored in db and shown per benchmark and batch, benchmarks table hand-coded
 - #323 replace Portable suite with Flash Drive and Portable SSD suites
+- PROPOSED: #300 free space check for small drives
 - PROPOSED: #43 support for notes on benchmark and batch runs
+- PROPOSED: #304 per-sample IOPS
 
 ## [0.9.3] - usb version macos
 - #289 refactor code base into metricus packages

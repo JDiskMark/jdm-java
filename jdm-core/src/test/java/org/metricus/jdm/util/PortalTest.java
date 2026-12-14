@@ -44,4 +44,14 @@ class PortalTest {
         Portal.uploadResourceLocator = "somehost:9000/api";
         assertEquals("ftp://somehost:9000/api", Portal.getUploadUrl());
     }
+
+    @Test
+    void getUploadHost_returnsAuthorityOfActiveTarget() {
+        assertEquals("localhost:5000", Portal.getUploadHost());
+        Portal.uploadProtocol = Portal.HTTPS;
+        Portal.uploadResourceLocator = Portal.TEST_UPLOAD_LOCATOR;
+        assertEquals("test.jdiskmark.net", Portal.getUploadHost());
+        Portal.uploadResourceLocator = Portal.PRODUCTION_UPLOAD_LOCATOR;
+        assertEquals("www.jdiskmark.net", Portal.getUploadHost());
+    }
 }

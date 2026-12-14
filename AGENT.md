@@ -87,10 +87,13 @@ The `jdm-core/docs/` folder contains authoritative design documents:
 
 ### NetBeans GUI Files
 
-Three files in this project contain NetBeans GUI Builder generated code:
-- `jdm-core/src/main/java/jdiskmark/MainFrame.java`
-- `jdm-core/src/main/java/jdiskmark/BenchmarkPanel.java`
-- `jdm-core/src/main/java/jdiskmark/SelectDriveFrame.java`
+Two files in this project contain NetBeans GUI Builder generated code:
+- `jdm-core/src/main/java/org/metricus/jdm/ui/MainFrame.java`
+- `jdm-core/src/main/java/org/metricus/jdm/ui/SelectDriveFrame.java`
+
+`BenchmarkPanel.java` is hand-coded Swing (its `.form` was removed in #303);
+`MainFrame.form` still references it as a custom component, so keep its class
+name and no-arg constructor.
 
 Each of those files has a corresponding `.form` file in the same directory.
 **The `.java` and `.form` files are tightly coupled.** NetBeans regenerates

@@ -36,6 +36,22 @@ public class Portal {
         return uploadProtocol + uploadResourceLocator;
     }
 
+    /**
+     * Host (with port when given) of the active upload target, e.g.
+     * {@code test.jdiskmark.net}; recorded with each upload (#303).
+     */
+    public static String getUploadHost() {
+        try {
+            String authority = URI.create(getUploadUrl()).getAuthority();
+            if (authority != null) return authority.toLowerCase();
+        } catch (IllegalArgumentException ignored) {
+            // fall through to the raw locator
+        }
+        String locator = uploadResourceLocator == null ? "" : uploadResourceLocator;
+        int slash = locator.indexOf('/');
+        return (slash >= 0 ? locator.substring(0, slash) : locator).toLowerCase();
+    }
+
     // Helper method to check connectivity to the host
     public static boolean isHostReachable(String host, int port) {
         try (Socket socket = new Socket()) {
@@ -48,7 +64,8 @@ public class Portal {
         }
     }
 
-    public static void upload(Benchmark benchmark) {
+    /** Uploads a benchmark; returns true when the portal accepted it (200/201). */
+    public static boolean upload(Benchmark benchmark) {
         String uploadUrl = getUploadUrl();
         URI uploadUri = URI.create(uploadUrl);
         String host = uploadUri.getHost();
@@ -61,12 +78,12 @@ public class Portal {
         try {
             if (!isHostReachable(host, port)) {
                 App.err("Target host " + host + " is unreachable.");
-                return;
+                return false;
             }
         } catch (SecurityException e) {
             // If a local firewall or security manager blocks the socket attempt
             App.err("Security Error: Connection blocked by local system - " + e.getMessage());
-            return;
+            return false;
         }
 
         ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
@@ -89,15 +106,20 @@ public class Portal {
 
             if (response.statusCode() == 201 || response.statusCode() == 200) {
                 App.msg("Benchmark uploaded successfully to " + uploadUrl);
+                return true;
             } else {
                 App.err("Error uploading to " + uploadUrl);
                 App.err("Upload failed. Status: " + response.statusCode());
                 App.err("Server Response: " + response.body());
             }
         } catch (IOException | InterruptedException | IllegalArgumentException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             App.err("Error uploading to " + uploadUrl);
             App.err("Error message: " + ex.getMessage(), ex);
         }
+        return false;
     }
 
     /** Returns the upload URL for SMART snapshots, derived from the active benchmark locator. */

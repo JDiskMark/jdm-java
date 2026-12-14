@@ -108,9 +108,40 @@ Already in `org.metricus.jdm.ui`: AdvancedOptionsFrame, AppIcon, BatchPanel,
 BatchReportsPanel, BenchmarkControlPanel, ButtonStyles,
 CenterTableCellRenderer, DriveCheckDialogs, DrivePanel, ExportDialogs,
 GraphPaletteMenu, GraphThemeMenu, OperationTableSelectionListener, Palette,
-PaletteDefinition, PortalEnableDialog, RightTableCellRenderer, SharingPanel,
-SmartPanel, SmartReportsPanel, Tabs, Theme, ThemeDefinition, plus `ui.palette`
+PaletteDefinition, PortalEnableDialog, PortalSync, RightTableCellRenderer,
+SharingPanel, SmartPanel, SmartReportsPanel, SyncStatusIcon,
+SyncStatusRenderer, Tabs, Theme, ThemeDefinition, plus `ui.palette`
 and `ui.theme` implementations.
+
+`BenchmarkPanel` (Benchmarks bottom tab) is hand-coded Swing since #303; only
+`MainFrame` and `SelectDriveFrame` remain NetBeans forms. `MainFrame.form`
+still creates it as a custom component, so keep its class name and no-arg
+constructor. The table has one row per operation; model column 0 holds the
+benchmark id (hidden) and column 1 the `Benchmark` itself, rendered as the sync
+status. Code that reads cells uses model indices (`BenchmarkPanel.*_COLUMN`).
+
+### Portal sync (#303)
+
+Any run can be uploaded after the fact: right-click a row in Benchmarks
+(*Upload to Community Portal*), a row in Batch Reports (*Upload Batch to
+Community Portal*), or *Action → Upload Selected Benchmark*. Manual upload is
+always available regardless of the Sharing setting; the explicit action is the
+consent, so there is no confirmation dialog. Automatic upload on completion
+(`App.sharePortal`) goes through the same path.
+
+`PortalSync` queues uploads on one background thread. A run is marked synced
+(`Benchmark.uploadedAt` / `uploadHost`, see `database.md`) only when
+`Portal.upload` returns true (HTTP 200/201), so failures stay local only and
+can be retried. Runs already uploaded to the active host, or already queued,
+are skipped with an Events message, since the portal assigns a new id to every
+upload and a re-upload would create a duplicate. The marker is written on the
+EDT because the shared `EntityManager` is not thread safe.
+
+`SyncStatusRenderer` draws a `SyncStatusIcon` relative to the active upload
+host: solid cloud = synced, crossed-out cloud = local only, half-filled cloud
+= batch partly synced. Switching the target in dev mode shows runs uploaded to
+another host as local only. SMART data captured at run start is not stored, so
+later uploads of a reloaded run carry no SMART data (deferred).
 
 Dialogs stay out of `core` and `util`. Non-UI classes return a result and the
 caller in `ui` shows the dialog through a static `*Dialogs` helper:

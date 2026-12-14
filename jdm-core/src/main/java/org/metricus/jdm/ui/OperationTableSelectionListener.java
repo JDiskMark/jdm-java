@@ -26,7 +26,8 @@ public class OperationTableSelectionListener implements ListSelectionListener {
         
         int selectedRow = table.getSelectedRow();
         if (selectedRow != -1) {
-            String timeString = (String) table.getValueAt(selectedRow, START_TIME_COLUMN);
+            String timeString = (String) table.getModel().getValueAt(
+                    table.convertRowIndexToModel(selectedRow), START_TIME_COLUMN);
             
             // right now the table uses operation start time stamps
             BenchmarkOperation operation = App.operations.get(timeString);
