@@ -94,7 +94,13 @@ is taken once and released when the batch ends. Windows uses
 `SetThreadExecutionState` (system + display required) via FFM on a dedicated
 holder thread, released on every startup failure path so a late holder never
 leaks; macOS runs `caffeinate -d -i -m -w <pid>`; Linux runs `systemd-inhibit --what=sleep:idle`
-around `tail --pid=<pid>`, so a JVM crash also releases it. Flatpak is a
+around `tail --pid=<pid>`, so a JVM crash also releases it. Linux also holds
+a desktop screen-saver inhibit (#325) on a private session-bus connection via
+libdbus over FFM: `org.freedesktop.ScreenSaver.Inhibit` (KDE, XFCE and most
+others), falling back to `org.gnome.SessionManager.Inhibit` (idle flag) on
+GNOME. Services drop the inhibit when the connection closes, so the connection
+stays open while held and a crash releases it; it is skipped when there is no
+session bus (no `DBUS_SESSION_BUS_ADDRESS` or `$XDG_RUNTIME_DIR/bus`). Flatpak is a
 no-op (no host `systemd-inhibit`; the portal inhibit needs a held D-Bus
 connection). Explicit user sleep (lid close, Sleep menu) is not prevented.
 

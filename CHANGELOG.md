@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - #317 maven portable jar build
 - #320 fix deb install on ubuntu 22.04: add pre-t64 dependency alternatives (libasound2t64 | libasound2), build release deb on 22.04
 - #291 prevent system sleep during runs
+- #325 linux: inhibit desktop screen saver and display blanking during runs
 - PROPOSED: #43 support for notes on benchmark and batch runs
 - PROPOSED: #298 include batch id with benchmarks
 - PROPOSED: #303 uploading past benchmarks, mark those that have been uploaded in db.
