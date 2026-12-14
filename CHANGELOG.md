@@ -9,7 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PROPOSED: #304 per-sample IOPS
 - PROPOSED: #300 free space check for small drives
 
-## [0.9.4] - jar, arm64, 22.04 compatibility
+## [0.10.0] - jar, arm64, 22.04 fix
 - #314 ⁠arm64 deb build evaluation
 - #317 maven portable jar build
 - #320 fix deb install on ubuntu 22.04: add pre-t64 dependency alternatives (libasound2t64 | libasound2), build release deb on 22.04
