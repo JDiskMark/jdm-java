@@ -120,6 +120,9 @@ public final class SleepInhibitor implements AutoCloseable {
             }
             return inhibit;
         } catch (Throwable ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             LOGGER.log(Level.WARNING, "Sleep inhibitor unavailable", ex);
             return null;
         }
@@ -157,16 +160,22 @@ public final class SleepInhibitor implements AutoCloseable {
                 .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
-        if (process.waitFor(STARTUP_CHECK_MS, TimeUnit.MILLISECONDS)) {
-            LOGGER.warning("Sleep inhibitor helper exited with code " + process.exitValue()
-                    + ": " + command.get(0));
-            return null;
-        }
-        return () -> {
+        Inhibit release = () -> {
             // systemd-inhibit's child (tail) would otherwise linger until JVM exit
             process.descendants().forEach(ProcessHandle::destroy);
             process.destroy();
         };
+        try {
+            if (process.waitFor(STARTUP_CHECK_MS, TimeUnit.MILLISECONDS)) {
+                LOGGER.warning("Sleep inhibitor helper exited with code " + process.exitValue()
+                        + ": " + command.get(0));
+                return null;
+            }
+        } catch (InterruptedException ex) {
+            release.release();
+            throw ex;
+        }
+        return release;
     }
 
     private static final int ES_CONTINUOUS = 0x80000000;
