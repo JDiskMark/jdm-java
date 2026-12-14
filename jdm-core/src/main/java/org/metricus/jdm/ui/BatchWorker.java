@@ -21,6 +21,7 @@ import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.EM;
+import org.metricus.jdm.os.SleepInhibitor;
 import org.metricus.jdm.util.Util;
 import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.util.LockedTestData;
@@ -46,6 +47,14 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
 
     @Override
     protected BatchResult doInBackground() throws Exception {
+        // #291 hold the sleep inhibitor across the whole batch, including cooldowns;
+        // per-run holds in BenchmarkRunner nest inside this one
+        try (SleepInhibitor ignored = SleepInhibitor.acquire()) {
+            return runBatch();
+        }
+    }
+
+    private BatchResult runBatch() throws Exception {
         UUID batchId = UUID.randomUUID();
         BatchResult batchResult = new BatchResult(config.profiles(), batchId);
         List<File> drives = config.drives();

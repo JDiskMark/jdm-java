@@ -8,8 +8,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PROPOSED: cdm compatible benchmarks
 - PROPOSED: #304 per-sample IOPS
 - PROPOSED: #300 free space check for small drives
-- PROPOSED: #291 prevent system sleep during runs
+
+## [0.9.4] - jar, arm64, 22.04 compatibility
+- #314 ⁠arm64 deb build evaluation
+- #317 maven portable jar build
 - #320 fix deb install on ubuntu 22.04: add pre-t64 dependency alternatives (libasound2t64 | libasound2), build release deb on 22.04
+- #291 prevent system sleep during runs
+- #325 linux: inhibit desktop screen saver and display blanking during runs
+- PROPOSED: #298 include batch id with benchmarks
+- PROPOSED: #303 uploading past benchmarks, mark those that have been uploaded in db.
+- PROPOSED: #323 optimize usb portable suite
+- PROPOSED: #43 support for notes on benchmark and batch runs
 
 ## [0.9.3] - usb version macos
 - #289 refactor code base into metricus packages

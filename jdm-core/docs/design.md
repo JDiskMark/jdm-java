@@ -84,7 +84,25 @@ the Derby schema.
 Already in `org.metricus.jdm.cli`: Cli, RunBenchmarkCommand, VersionProvider,
 BenchmarkCallable (CLI progress-bar wrapper around BenchmarkRunner).
 
-Already in `org.metricus.jdm.os`: UtilOs, UtilsLinux, UtilsMac, UtilsWin.
+Already in `org.metricus.jdm.os`: SleepInhibitor, UtilOs, UtilsLinux, UtilsMac, UtilsWin.
+
+`SleepInhibitor` (#291) holds an OS sleep/idle inhibitor for the duration of
+`BenchmarkRunner.execute()`, toggled by `App.preventSleep` (Advanced Options,
+default on). Handles are reference counted; `BatchWorker` holds one for the
+whole batch (cooldowns included), so per-run holds nest and the OS inhibitor
+is taken once and released when the batch ends. Windows uses
+`SetThreadExecutionState` (system + display required) via FFM on a dedicated
+holder thread, released on every startup failure path so a late holder never
+leaks; macOS runs `caffeinate -d -i -m -w <pid>`; Linux runs `systemd-inhibit --what=sleep:idle`
+around `tail --pid=<pid>`, so a JVM crash also releases it. Linux also holds
+a desktop screen-saver inhibit (#325) on a private session-bus connection via
+libdbus over FFM: `org.freedesktop.ScreenSaver.Inhibit` (KDE, XFCE and most
+others), falling back to `org.gnome.SessionManager.Inhibit` (idle flag) on
+GNOME. Services drop the inhibit when the connection closes, so the connection
+stays open while held and a crash releases it; it is skipped when there is no
+session bus (no `DBUS_SESSION_BUS_ADDRESS` or `$XDG_RUNTIME_DIR/bus`). Flatpak is a
+no-op (no host `systemd-inhibit`; the portal inhibit needs a held D-Bus
+connection). Explicit user sleep (lid close, Sleep menu) is not prevented.
 
 Already in `org.metricus.jdm.ui`: AdvancedOptionsFrame, AppIcon, BatchPanel,
 BatchReportsPanel, BenchmarkControlPanel, ButtonStyles,

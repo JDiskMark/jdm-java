@@ -43,6 +43,7 @@ import static org.metricus.jdm.model.Benchmark.IOMode.READ;
 import static org.metricus.jdm.model.Benchmark.IOMode.WRITE;
 import org.metricus.jdm.model.BenchmarkDriveInfo;
 import org.metricus.jdm.model.BenchmarkSystemInfo;
+import org.metricus.jdm.os.SleepInhibitor;
 import org.metricus.jdm.os.UtilsLinux;
 import org.metricus.jdm.os.UtilsWin;
 import org.metricus.jdm.util.LockedTestData;
@@ -146,6 +147,13 @@ public class BenchmarkRunner {
     }
 
     public Benchmark execute() throws Exception {
+        // #291 keep the system awake for the whole run; released on completion, cancel or error
+        try (SleepInhibitor ignored = SleepInhibitor.acquire()) {
+            return runBenchmark();
+        }
+    }
+
+    private Benchmark runBenchmark() throws Exception {
         checkDirectIoLock();
         long blocksPerPhase = (long) config.getNumBlocks() * config.getNumSamples();
 
