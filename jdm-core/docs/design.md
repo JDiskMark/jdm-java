@@ -91,8 +91,9 @@ Already in `org.metricus.jdm.os`: SleepInhibitor, UtilOs, UtilsLinux, UtilsMac, 
 default on). Handles are reference counted; `BatchWorker` holds one for the
 whole batch (cooldowns included), so per-run holds nest and the OS inhibitor
 is taken once and released when the batch ends. Windows uses
-`SetThreadExecutionState` via FFM on a dedicated holder thread; macOS runs
-`caffeinate -i -m -w <pid>`; Linux runs `systemd-inhibit --what=sleep:idle`
+`SetThreadExecutionState` (system + display required) via FFM on a dedicated
+holder thread, released on every startup failure path so a late holder never
+leaks; macOS runs `caffeinate -d -i -m -w <pid>`; Linux runs `systemd-inhibit --what=sleep:idle`
 around `tail --pid=<pid>`, so a JVM crash also releases it. Flatpak is a
 no-op (no host `systemd-inhibit`; the portal inhibit needs a held D-Bus
 connection). Explicit user sleep (lid close, Sleep menu) is not prevented.

@@ -24,9 +24,10 @@ import org.metricus.jdm.App;
  * inhibitor, released when the last handle closes.
  *
  * <ul>
- *   <li><b>Windows</b> — {@code SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)}
- *       via FFM on a dedicated thread (the state is per thread).</li>
- *   <li><b>macOS</b> — {@code caffeinate -i -m -w <jvm pid>} (idle and disk idle sleep).</li>
+ *   <li><b>Windows</b> — {@code SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+ *       | ES_DISPLAY_REQUIRED)} via FFM on a dedicated thread (the state is per thread).</li>
+ *   <li><b>macOS</b> — {@code caffeinate -d -i -m -w <jvm pid>} (display, idle and disk
+ *       idle sleep).</li>
  *   <li><b>Linux</b> — {@code systemd-inhibit --what=sleep:idle --mode=block} holding
  *       {@code tail --pid=<jvm pid>}.</li>
  *   <li><b>Flatpak / other</b> — no-op with a log message.</li>
@@ -100,7 +101,7 @@ public final class SleepInhibitor implements AutoCloseable {
             if (App.isWindows()) {
                 inhibit = startWindows();
             } else if (App.isMacOs()) {
-                inhibit = startProcess(List.of("/usr/bin/caffeinate", "-i", "-m",
+                inhibit = startProcess(List.of("/usr/bin/caffeinate", "-d", "-i", "-m",
                         "-w", String.valueOf(ProcessHandle.current().pid())));
             } else if (App.isLinux()) {
                 inhibit = startLinux();
@@ -153,6 +154,7 @@ public final class SleepInhibitor implements AutoCloseable {
 
     private static final int ES_CONTINUOUS = 0x80000000;
     private static final int ES_SYSTEM_REQUIRED = 0x00000001;
+    private static final int ES_DISPLAY_REQUIRED = 0x00000002;
 
     private static Inhibit startWindows() throws Exception {
         Linker linker = Linker.nativeLinker();
@@ -165,7 +167,8 @@ public final class SleepInhibitor implements AutoCloseable {
         CompletableFuture<Boolean> started = new CompletableFuture<>();
         Thread holder = Thread.ofPlatform().daemon().name("jdm-sleep-inhibitor").start(() -> {
             try {
-                int previous = (int) setState.invokeExact(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+                int previous = (int) setState.invokeExact(
+                        ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
                 started.complete(previous != 0);
                 if (previous != 0) {
                     releaseSignal.await();
@@ -181,11 +184,7 @@ public final class SleepInhibitor implements AutoCloseable {
             }
         });
 
-        if (!started.get(2, TimeUnit.SECONDS)) {
-            LOGGER.warning("SetThreadExecutionState failed");
-            return null;
-        }
-        return () -> {
+        Inhibit release = () -> {
             releaseSignal.countDown();
             try {
                 holder.join(2000);
@@ -193,5 +192,18 @@ public final class SleepInhibitor implements AutoCloseable {
                 Thread.currentThread().interrupt();
             }
         };
+        boolean ok = false;
+        try {
+            ok = started.get(2, TimeUnit.SECONDS);
+            if (!ok) {
+                LOGGER.warning("SetThreadExecutionState failed");
+            }
+        } finally {
+            if (!ok) {
+                // a late-succeeding holder must not wait forever
+                release.release();
+            }
+        }
+        return ok ? release : null;
     }
 }
