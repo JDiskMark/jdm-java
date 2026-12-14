@@ -313,22 +313,31 @@ public final class SleepInhibitor implements AutoCloseable {
                     return null;
                 }
             }
-            // libdbus would otherwise _exit() the JVM if the bus goes away
-            setExitOnDisconnect.invokeExact(conn, 0);
+            // closing the connection on any failure also drops a partially installed inhibit
+            boolean held = false;
+            try {
+                // libdbus would otherwise _exit() the JVM if the bus goes away
+                setExitOnDisconnect.invokeExact(conn, 0);
 
-            Integer cookie = call(conn, FDO, FDO_PATH, FDO, "Inhibit", "JDiskMark", WHY);
-            if (cookie != null) {
-                LOGGER.info("Screen saver inhibited via " + FDO);
-                return release(conn, FDO, FDO_PATH, "UnInhibit", cookie);
+                Integer cookie = call(conn, FDO, FDO_PATH, FDO, "Inhibit", "JDiskMark", WHY);
+                if (cookie != null) {
+                    LOGGER.info("Screen saver inhibited via " + FDO);
+                    held = true;
+                    return release(conn, FDO, FDO_PATH, "UnInhibit", cookie);
+                }
+                cookie = call(conn, GNOME, GNOME_PATH, GNOME, "Inhibit", "JDiskMark", 0, WHY, GNOME_INHIBIT_IDLE);
+                if (cookie != null) {
+                    LOGGER.info("Screen saver inhibited via " + GNOME);
+                    held = true;
+                    return release(conn, GNOME, GNOME_PATH, "Uninhibit", cookie);
+                }
+                LOGGER.info("Screen saver inhibitor unavailable: no supported session service");
+                return null;
+            } finally {
+                if (!held) {
+                    close(conn);
+                }
             }
-            cookie = call(conn, GNOME, GNOME_PATH, GNOME, "Inhibit", "JDiskMark", 0, WHY, GNOME_INHIBIT_IDLE);
-            if (cookie != null) {
-                LOGGER.info("Screen saver inhibited via " + GNOME);
-                return release(conn, GNOME, GNOME_PATH, "Uninhibit", cookie);
-            }
-            LOGGER.info("Screen saver inhibitor unavailable: no supported session service");
-            close(conn);
-            return null;
         }
 
         private Inhibit release(MemorySegment conn, String service, String path, String method, int cookie) {
