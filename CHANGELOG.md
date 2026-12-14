@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PROPOSED: #43 support for notes on benchmark and batch runs
 - PROPOSED: #298 include batch id with benchmarks
 - PROPOSED: #303 uploading past benchmarks, mark those that have been uploaded in db.
+- PROPOSED: #323 optimize usb portable suite
 
 ## [0.9.3] - usb version macos
 - #289 refactor code base into metricus packages
