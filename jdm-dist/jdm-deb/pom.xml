@@ -131,6 +131,15 @@ if [ -f "$POSTINST" ] && grep -qE '^[[:space:]]*xdg-desktop-menu' "$POSTINST"; t
     echo "[patch] Made xdg-desktop-menu non-fatal in postinst"
 fi
 
+# jpackage derives Depends from the build host. On Ubuntu 24.04+ that yields
+# 64-bit time_t package names (e.g. libasound2t64) that do not exist on
+# Ubuntu 22.04 / Debian 12. Add the pre-t64 name as an alternative (#320).
+CONTROL="$WORK/pkg/DEBIAN/control"
+if grep -qE '^Depends:.*t64' "$CONTROL"; then
+    sed -i -E '/^Depends:/ s/([a-z0-9.+-]+)t64( \([^)]*\))?/\1t64\2 | \1/g' "$CONTROL"
+    echo "[patch] Added pre-t64 alternatives: $(grep '^Depends:' "$CONTROL")"
+fi
+
 dpkg-deb -b "$WORK/pkg" "$DEB"
 echo "[patch] Done."
                                         ]]></argument>

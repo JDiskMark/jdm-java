@@ -61,11 +61,12 @@ jobs:
           archive: false
 
       - name: Smoke test — install DEB and run --help
-        # jpackage post-install registers a desktop menu entry via xdg-desktop-menu,
-        # which fails on headless CI runners (no display). Allow dpkg to fail on the
-        # post-install hook, then invoke the binary directly from its install path.
+        # apt (not dpkg -i) so unresolvable Depends fail the build (#320). The
+        # packaging step makes the postinst xdg-desktop-menu call non-fatal on
+        # headless runners.
         run: |
-          sudo dpkg -i jdm-dist/jdm-deb/target/*.deb || true
+          sudo apt-get update -q
+          sudo apt-get install -y ./jdm-dist/jdm-deb/target/*.deb
           /opt/jdiskmark/bin/jdiskmark --help
           # Verify the PATH symlink was created so `jdiskmark` works from the terminal
           jdiskmark --help
@@ -90,7 +91,8 @@ jobs:
 
       - name: Install and smoke test on Ubuntu 24.04
         run: |
-          sudo dpkg -i *.deb || true
+          sudo apt-get update -q
+          sudo apt-get install -y ./*.deb
           /opt/jdiskmark/bin/jdiskmark --help
           jdiskmark --help
 

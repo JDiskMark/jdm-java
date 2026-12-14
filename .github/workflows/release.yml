@@ -8,7 +8,9 @@ on:
 jobs:
   # --- LINUX DEB BUILD ---
   build-linux-deb:
-    runs-on: ubuntu-latest
+    # Pinned to 22.04 to match CI (linux-deb.yml): ubuntu-latest (24.04) emits
+    # t64 package names in Depends that do not exist on 22.04 (#320).
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v6
@@ -30,7 +32,9 @@ jobs:
 
       - name: Smoke test — verify DEB contents
         run: |
-          sudo dpkg -i jdm-dist/jdm-deb/target/*.deb || true
+          # apt (not dpkg -i) so unresolvable Depends fail the build (#320)
+          sudo apt-get update -q
+          sudo apt-get install -y ./jdm-dist/jdm-deb/target/*.deb
           /opt/jdiskmark/bin/jdiskmark --help
           jdiskmark --help
           test -x /opt/jdiskmark/smartctl/smartctl
