@@ -29,10 +29,16 @@ public enum BenchmarkSuite {
             BenchmarkProfile.VIDEO_EXPORTING,
             BenchmarkProfile.PHOTO_LIBRARY),
 
-    // Sized for USB flash drives: skips the ~64 GB write profiles, which can exceed
+    // USB suites (#323) skip the large sustained-write profiles, which can exceed
     // stick capacity and wear cheap flash, and T32, which most sticks cannot queue.
-    PORTABLE("Portable",
-            "USB and flash drives: lighter workloads that fit small drives",
+    FLASH_DRIVE("Flash Drive",
+            "USB 2.0 and basic flash sticks: copy speed and small-file performance (needs ~2 GB free)",
+            BenchmarkProfile.QUICK_TEST,
+            BenchmarkProfile.LOW_LOAD_RANDOM_T1),
+
+    // Media Playback writes ~20 GB during read prep, so it is kept off Flash Drive.
+    PORTABLE_SSD("Portable SSD",
+            "Fast USB 3.x and USB-C SSDs: adds media and photo library reads (needs ~25 GB free)",
             BenchmarkProfile.QUICK_TEST,
             BenchmarkProfile.LOW_LOAD_RANDOM_T1,
             BenchmarkProfile.MEDIA_PLAYBACK,

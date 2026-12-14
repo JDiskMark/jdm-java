@@ -27,11 +27,20 @@ class BenchmarkSuiteTest {
     }
 
     @Test
-    void portable_excludesLargeWriteAndT32Profiles() {
-        List<BenchmarkProfile> p = BenchmarkSuite.PORTABLE.getProfiles();
-        assertFalse(p.contains(BenchmarkProfile.MAX_WRITE_STRESS));
-        assertFalse(p.contains(BenchmarkProfile.VIDEO_EXPORTING));
-        assertFalse(p.contains(BenchmarkProfile.HIGH_LOAD_RANDOM_T32));
+    void usbSuites_excludeLargeWriteAndT32Profiles() {
+        for (BenchmarkSuite s : List.of(BenchmarkSuite.FLASH_DRIVE, BenchmarkSuite.PORTABLE_SSD)) {
+            List<BenchmarkProfile> p = s.getProfiles();
+            assertFalse(p.contains(BenchmarkProfile.MAX_THROUGHPUT), s.getName());
+            assertFalse(p.contains(BenchmarkProfile.MAX_WRITE_STRESS), s.getName());
+            assertFalse(p.contains(BenchmarkProfile.VIDEO_EXPORTING), s.getName());
+            assertFalse(p.contains(BenchmarkProfile.HIGH_LOAD_RANDOM_T32), s.getName());
+        }
+    }
+
+    @Test
+    void flashDrive_excludesLargeReadPrepProfiles() {
+        List<BenchmarkProfile> p = BenchmarkSuite.FLASH_DRIVE.getProfiles();
+        assertEquals(List.of(BenchmarkProfile.QUICK_TEST, BenchmarkProfile.LOW_LOAD_RANDOM_T1), p);
     }
 
     @Test
