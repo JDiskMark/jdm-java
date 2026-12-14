@@ -84,7 +84,18 @@ the Derby schema.
 Already in `org.metricus.jdm.cli`: Cli, RunBenchmarkCommand, VersionProvider,
 BenchmarkCallable (CLI progress-bar wrapper around BenchmarkRunner).
 
-Already in `org.metricus.jdm.os`: UtilOs, UtilsLinux, UtilsMac, UtilsWin.
+Already in `org.metricus.jdm.os`: SleepInhibitor, UtilOs, UtilsLinux, UtilsMac, UtilsWin.
+
+`SleepInhibitor` (#291) holds an OS sleep/idle inhibitor for the duration of
+`BenchmarkRunner.execute()`, toggled by `App.preventSleep` (Advanced Options,
+default on). Handles are reference counted; `BatchWorker` holds one for the
+whole batch (cooldowns included), so per-run holds nest and the OS inhibitor
+is taken once and released when the batch ends. Windows uses
+`SetThreadExecutionState` via FFM on a dedicated holder thread; macOS runs
+`caffeinate -i -m -w <pid>`; Linux runs `systemd-inhibit --what=sleep:idle`
+around `tail --pid=<pid>`, so a JVM crash also releases it. Flatpak is a
+no-op (no host `systemd-inhibit`; the portal inhibit needs a held D-Bus
+connection). Explicit user sleep (lid close, Sleep menu) is not prevented.
 
 Already in `org.metricus.jdm.ui`: AdvancedOptionsFrame, AppIcon, BatchPanel,
 BatchReportsPanel, BenchmarkControlPanel, ButtonStyles,

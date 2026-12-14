@@ -28,6 +28,7 @@ import net.miginfocom.swing.MigLayout;
  *   <li>GC Sample Retries</li>
  *   <li>Auto Delete Test Files</li>
  *   <li>Auto Reset</li>
+ *   <li>Prevent Sleep</li>
  * </ul>
  *
  * Access via the lazy-init singleton {@link Gui#getAdvancedFrame()} rather than
@@ -46,6 +47,7 @@ public class AdvancedOptionsFrame extends javax.swing.JFrame {
     private JCheckBox gcRetryCheckBox;
     private JCheckBox autoDeleteCheckBox;
     private JCheckBox autoResetCheckBox;
+    private JCheckBox preventSleepCheckBox;
     private JButton closeButton;
 
     /**
@@ -138,9 +140,18 @@ public class AdvancedOptionsFrame extends javax.swing.JFrame {
             App.saveConfig();
         });
 
+        preventSleepCheckBox = new JCheckBox("Prevent Sleep");
+        preventSleepCheckBox.setToolTipText(
+                "Keep the system from sleeping or idling while a benchmark runs");
+        preventSleepCheckBox.addActionListener(e -> {
+            App.preventSleep = preventSleepCheckBox.isSelected();
+            App.saveConfig();
+        });
+
         content.add(new JLabel("Benchmark:"));
         content.add(autoDeleteCheckBox);
-        content.add(autoResetCheckBox, "skip 1, gapy 0 4");
+        content.add(autoResetCheckBox, "skip 1");
+        content.add(preventSleepCheckBox, "skip 1, gapy 0 4");
 
         // ---- Close button -------------------------------------------------
         closeButton = new JButton("Close");
@@ -175,6 +186,7 @@ public class AdvancedOptionsFrame extends javax.swing.JFrame {
         gcRetryCheckBox.setSelected(GcDetector.gcRetryEnabled);
         autoDeleteCheckBox.setSelected(App.autoRemoveData);
         autoResetCheckBox.setSelected(App.autoReset);
+        preventSleepCheckBox.setSelected(App.preventSleep);
     }
 
     // -----------------------------------------------------------------------

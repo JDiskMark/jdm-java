@@ -264,6 +264,8 @@ public class App {
     public static boolean multiFile = true;
     public static boolean autoRemoveData = true;
     public static boolean autoReset = true;
+    /** Hold an OS sleep/idle inhibitor while a benchmark runs (#291). */
+    public static boolean preventSleep = true;
     public static boolean directEnable = true;
     /** Preference from {@code --direct-lock} (#257); {@code null} when not given. */
     public static BenchmarkRunner.DirectLockChoice directLockChoice = null;
@@ -744,6 +746,9 @@ public class App {
         value = p.getProperty("autoReset", String.valueOf(autoReset));
         autoReset = Boolean.parseBoolean(value);
 
+        value = p.getProperty("preventSleep", String.valueOf(preventSleep));
+        preventSleep = Boolean.parseBoolean(value);
+
         value = p.getProperty("blockSequence", blockSequence.name());
         try {
             blockSequence = BlockSequence.valueOf(value.toUpperCase());
@@ -884,6 +889,7 @@ public class App {
         p.setProperty("smartEnable", String.valueOf(Smart.smartEnable));
         p.setProperty("autoRemoveData", String.valueOf(autoRemoveData));
         p.setProperty("autoReset", String.valueOf(autoReset));
+        p.setProperty("preventSleep", String.valueOf(preventSleep));
         p.setProperty("blockSequence", blockSequence.name());
         p.setProperty("numOfSamples", String.valueOf(numOfSamples));
         p.setProperty("numOfBlocks", String.valueOf(numOfBlocks));
@@ -987,6 +993,7 @@ public class App {
 
         sb.append("autoRemoveData: ").append(autoRemoveData).append('\n');
         sb.append("autoReset: ").append(autoReset).append('\n');
+        sb.append("preventSleep: ").append(preventSleep).append('\n');
         sb.append("blockSequence: ").append(blockSequence).append('\n');
         sb.append("numOfFiles: ").append(numOfSamples).append('\n');
         sb.append("numOfBlocks: ").append(numOfBlocks).append('\n');
