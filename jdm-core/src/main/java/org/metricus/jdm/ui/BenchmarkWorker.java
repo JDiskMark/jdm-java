@@ -5,7 +5,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -14,7 +13,6 @@ import javax.swing.SwingWorker;
 
 import org.metricus.jdm.App;
 import org.metricus.jdm.core.BenchmarkRunner;
-import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.model.RenderFrequencyMode;
 import static org.metricus.jdm.App.msg;
 import static org.metricus.jdm.App.dataDir;
@@ -279,15 +277,10 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
                 }
             }
         }
-        // #67 upload to community portal (in progress)
-        // Run asynchronously so the benchmark result returns to the UI immediately
-        // without blocking on the socket timeout + HTTP POST in Portal.upload().
+        // #67 upload to community portal; #303 marks the run synced on success.
+        // Runs in the background so the result returns to the UI immediately.
         if (App.sharePortal) {
-            CompletableFuture.runAsync(() -> Portal.upload(benchmark))
-                .exceptionally(ex -> {
-                    App.err("Portal upload error: " + ex.getMessage());
-                    return null;
-                });
+            PortalSync.uploadCompleted(List.of(benchmark));
         }
         Gui.runPanel.addRun(benchmark);
         App.nextSampleNumber += App.numOfSamples;

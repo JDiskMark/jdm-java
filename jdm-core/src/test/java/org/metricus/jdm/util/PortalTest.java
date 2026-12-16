@@ -44,4 +44,29 @@ class PortalTest {
         Portal.uploadResourceLocator = "somehost:9000/api";
         assertEquals("ftp://somehost:9000/api", Portal.getUploadUrl());
     }
+
+    @Test
+    void getUploadHost_returnsAuthorityOfActiveTarget() {
+        assertEquals("localhost:5000", Portal.getUploadHost());
+        Portal.uploadProtocol = Portal.HTTPS;
+        Portal.uploadResourceLocator = Portal.TEST_UPLOAD_LOCATOR;
+        assertEquals("test.jdiskmark.net", Portal.getUploadHost());
+        Portal.uploadResourceLocator = Portal.PRODUCTION_UPLOAD_LOCATOR;
+        assertEquals("www.jdiskmark.net", Portal.getUploadHost());
+    }
+
+    @Test
+    void hostOf_matchesTheUrlItWasGiven() {
+        assertEquals("test.jdiskmark.net", Portal.hostOf("https://test.jdiskmark.net/api/benchmarks/upload"));
+        assertEquals("localhost:5000", Portal.hostOf("http://localhost:5000/api/benchmarks/upload"));
+    }
+
+    @Test
+    void isDuplicateResponse_onlyForPortalDuplicateFlag() {
+        assertTrue(Portal.isDuplicateResponse("{\"_id\":\"abc\",\"duplicate\":true}"));
+        assertFalse(Portal.isDuplicateResponse("{\"_id\":\"abc\",\"username\":\"anonymous\"}"));
+        assertFalse(Portal.isDuplicateResponse(""));
+        assertFalse(Portal.isDuplicateResponse("not json"));
+        assertFalse(Portal.isDuplicateResponse(null));
+    }
 }

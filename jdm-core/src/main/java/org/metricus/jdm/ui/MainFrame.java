@@ -13,6 +13,7 @@ import net.miginfocom.swing.MigLayout;
 
 import org.metricus.jdm.App;
 import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.Smart;
 import org.metricus.jdm.ui.BatchReportsPanel;
 import org.metricus.jdm.ui.BatchPanel;
@@ -289,6 +290,20 @@ public final class MainFrame extends javax.swing.JFrame {
             App.msg("Benchmark(s) archived.");
         });
         actionMenu.add(archiveSelectedItem);
+
+        // #303 on-demand portal upload of the selected benchmark
+        javax.swing.JMenuItem uploadSelectedItem = new javax.swing.JMenuItem("Upload Selected Benchmark");
+        uploadSelectedItem.addActionListener(evt -> {
+            List<Benchmark> selected = Gui.runPanel.getSelectedBenchmarks();
+            if (selected.isEmpty()) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "No benchmark selected.", "Upload",
+                        javax.swing.JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            PortalSync.uploadOnDemand(selected);
+        });
+        actionMenu.add(uploadSelectedItem);
 
         archiveViewItem.addActionListener(evt -> {
             App.archiveViewActive = !App.archiveViewActive;

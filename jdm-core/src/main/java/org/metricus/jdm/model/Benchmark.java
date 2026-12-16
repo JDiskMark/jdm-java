@@ -225,6 +225,47 @@ public class Benchmark implements Serializable {
     public Smart getSmartData() { return smartData; }
     public void setSmartData(Smart smartData) { this.smartData = smartData; }
 
+    // #303 portal sync: set when the portal accepted the upload; null = local only.
+    // Not part of the upload payload.
+    @Convert(converter = LocalDateTimeAttributeConverter.class)
+    @Column
+    @JsonIgnore
+    private LocalDateTime uploadedAt;
+    @Column
+    @JsonIgnore
+    private String uploadHost;
+    @JsonIgnore
+    public LocalDateTime getUploadedAt() { return uploadedAt; }
+    @JsonIgnore
+    public String getUploadHost() { return uploadHost; }
+
+    /** True when this run was accepted by the portal at {@code host}. */
+    public boolean isUploadedTo(String host) {
+        return uploadedAt != null && host != null && host.equalsIgnoreCase(uploadHost);
+    }
+
+    public void setUploaded(String host, LocalDateTime when) {
+        this.uploadHost = host;
+        this.uploadedAt = when;
+    }
+
+    // set when an unsaved run gets an id only so the portal can recognize retries
+    @Transient
+    @JsonIgnore
+    private boolean uploadOnlyId;
+
+    /** Gives a run that was never saved a stable id for upload; saved runs keep theirs. */
+    public void ensureUploadId() {
+        if (id == null) {
+            id = UUID.randomUUID();
+            uploadOnlyId = true;
+        }
+    }
+
+    /** True when the id exists only for upload, i.e. there is no database row. */
+    @JsonIgnore
+    public boolean hasUploadOnlyId() { return uploadOnlyId; }
+
     // get the first operation of that type
     public BenchmarkOperation getOperation(IOMode mode) {
         for (BenchmarkOperation operation : operations) {
@@ -401,6 +442,51 @@ public class Benchmark implements Serializable {
                 .setParameter("ids", benchmarkIds)
                 .executeUpdate();
         em.getTransaction().commit();
+    }
+
+    /**
+     * Loads a run with its operations on a new EntityManager and returns it
+     * detached, or null when there is no such row. Safe off the EDT (#303).
+     */
+    @JsonIgnore
+    public static Benchmark findWithOperations(UUID benchmarkId) {
+        EntityManager em = EM.createEntityManager();
+        try {
+            List<Benchmark> found = em.createQuery(
+                    "SELECT DISTINCT b FROM Benchmark b LEFT JOIN FETCH b.operations WHERE b.id = :id",
+                    Benchmark.class)
+                    .setParameter("id", benchmarkId)
+                    .getResultList();
+            return found.isEmpty() ? null : found.get(0);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Persists the upload marker for a saved run (#303). Uses its own
+     * EntityManager so it never touches a transaction on the shared instance;
+     * safe to call from any thread.
+     */
+    @JsonIgnore
+    public static void markUploaded(UUID benchmarkId, String host, LocalDateTime when) {
+        EntityManager em = EM.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createQuery("UPDATE Benchmark b SET b.uploadedAt = :when, b.uploadHost = :host WHERE b.id = :id")
+                    .setParameter("when", when)
+                    .setParameter("host", host)
+                    .setParameter("id", benchmarkId)
+                    .executeUpdate();
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
     }
 
     @JsonIgnore

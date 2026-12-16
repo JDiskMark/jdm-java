@@ -108,9 +108,70 @@ Already in `org.metricus.jdm.ui`: AdvancedOptionsFrame, AppIcon, BatchPanel,
 BatchReportsPanel, BenchmarkControlPanel, ButtonStyles,
 CenterTableCellRenderer, DriveCheckDialogs, DrivePanel, ExportDialogs,
 GraphPaletteMenu, GraphThemeMenu, OperationTableSelectionListener, Palette,
-PaletteDefinition, PortalEnableDialog, RightTableCellRenderer, SharingPanel,
-SmartPanel, SmartReportsPanel, Tabs, Theme, ThemeDefinition, plus `ui.palette`
+PaletteDefinition, PortalEnableDialog, PortalSync, RightTableCellRenderer,
+SharingPanel, SmartPanel, SmartReportsPanel, SyncStatusIcon,
+SyncStatusRenderer, Tabs, Theme, ThemeDefinition, plus `ui.palette`
 and `ui.theme` implementations.
+
+`BenchmarkPanel` (Benchmarks bottom tab) is hand-coded Swing since #303; only
+`MainFrame` and `SelectDriveFrame` remain NetBeans forms. `MainFrame.form`
+still creates it as a custom component, so keep its class name and no-arg
+constructor. The table has one row per operation; model column 0 holds the
+benchmark id (hidden) and column 1 the `Benchmark` itself, rendered as the sync
+status. Code that reads cells uses model indices (`BenchmarkPanel.*_COLUMN`).
+
+### Portal sync (#303)
+
+Any run can be uploaded after the fact: right-click a row in Benchmarks
+(*Upload to Community Portal*), a row in Batch Reports (*Upload Batch to
+Community Portal*), or *Action → Upload Selected Benchmark*. Manual upload is
+always available regardless of the Sharing setting; the explicit action is the
+consent, so there is no confirmation dialog. Automatic upload on completion
+(`App.sharePortal`) goes through the same path.
+
+`PortalSync` queues uploads on one background thread (in memory only: queued
+uploads are dropped on exit and those runs stay local only). `Portal` sets a
+10 s connect and 60 s request timeout so a portal that never answers cannot
+block the queue. A run is marked synced
+(`Benchmark.uploadedAt` / `uploadHost`, see `database.md`) only when
+`Portal.upload` returns true (HTTP 200/201), so failures stay local only and
+can be retried. The portal guarantees one record per run: it deduplicates on
+the run's UUID (sent as `_id`) and answers a repeat upload with
+`200 {"duplicate": true}` (jdm-web#104), which the client treats as success.
+So a retry after a timeout, a crash before the marker is saved, or a portal
+switch in dev mode is safe. Runs not saved to Derby get a UUID when first
+reserved so retries match too. The client still avoids needless re-sends:
+
+- the upload URL is captured once per request; the run is sent to it and its
+  host is what gets recorded;
+- checking and reserving runs is one synchronized step (`PortalSync.reserve`),
+  so automatic and manual uploads cannot queue the same run;
+- the reservation is held until the run is marked uploaded, and released
+  directly when the upload fails;
+- runs already uploaded to the active host, or already queued, are skipped with
+  an Events message that tells the two apart.
+
+The marker is saved by `Benchmark.markUploaded` on the upload thread with its
+own short-lived `EntityManager` (`EM.createEntityManager()`), never the shared
+one, so it cannot roll back or join a save running on another thread. Runs
+whose id was created only for upload (`Benchmark.hasUploadOnlyId()`) have no
+row and are skipped. Runs whose lazy `operations` are already loaded (fresh
+runs, and active runs listed in the Benchmarks table) are uploaded as they are,
+keeping in-memory data such as start-of-run SMART. Runs whose operations are
+not loaded (e.g. archived batch runs) are loaded by the upload thread as a
+detached copy (`Benchmark.findWithOperations`, own `EntityManager`), so neither
+the EDT nor the shared `EntityManager` does that work; the decision
+(`Hibernate.isInitialized`) is made on the calling thread and does not query.
+The in-memory marker is set on the EDT. The
+in-memory marker is set after the save; if the save fails the run is still
+marked for the session (the portal has it) and an error is logged; a later
+re-upload is harmless because the portal keeps one copy.
+
+`SyncStatusRenderer` draws a `SyncStatusIcon` relative to the active upload
+host: solid cloud = synced, crossed-out cloud = local only, half-filled cloud
+= batch partly synced. Switching the target in dev mode shows runs uploaded to
+another host as local only. SMART data captured at run start is not stored, so
+later uploads of a reloaded run carry no SMART data (deferred).
 
 Dialogs stay out of `core` and `util`. Non-UI classes return a result and the
 caller in `ui` shows the dialog through a static `*Dialogs` helper:

@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager;
 import java.io.File;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.SwingWorker;
@@ -23,7 +22,6 @@ import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.EM;
 import org.metricus.jdm.os.SleepInhibitor;
 import org.metricus.jdm.util.Util;
-import org.metricus.jdm.util.Portal;
 import org.metricus.jdm.util.LockedTestData;
 
 public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
@@ -123,13 +121,9 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
             publish(new BatchEvent.BatchCancelled(batchResult));
         } else {
             if (App.sharePortal) {
-                for (BatchResult.RunResult rr : batchResult.getSuccessfulResults()) {
-                    CompletableFuture.runAsync(() -> Portal.upload(rr.benchmark()))
-                        .exceptionally(ex -> {
-                            App.err("Batch portal upload error: " + ex.getMessage());
-                            return null;
-                        });
-                }
+                PortalSync.uploadCompleted(batchResult.getSuccessfulResults().stream()
+                        .map(BatchResult.RunResult::benchmark)
+                        .toList());
             }
             publish(new BatchEvent.BatchCompleted(batchResult));
         }

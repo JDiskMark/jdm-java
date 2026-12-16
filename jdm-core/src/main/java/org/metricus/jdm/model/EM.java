@@ -9,14 +9,29 @@ import jakarta.persistence.Persistence;
  * @author James
  */
 public class EM {
-    
+
+    private static EntityManagerFactory emf = null;
     private static EntityManager em = null;
-    
-    public static EntityManager getEntityManager() {
+
+    private static synchronized EntityManagerFactory factory() {
+        if (emf == null) {
+            emf = Persistence.createEntityManagerFactory("JDiskMarkPU");
+        }
+        return emf;
+    }
+
+    public static synchronized EntityManager getEntityManager() {
         if (em == null) {
-            EntityManagerFactory emf = Persistence.createEntityManagerFactory("JDiskMarkPU");
-            em = emf.createEntityManager();
+            em = factory().createEntityManager();
         }
         return em;
+    }
+
+    /**
+     * A new EntityManager for a short unit of work confined to one thread, so it
+     * cannot interfere with transactions on the shared instance. Caller closes it.
+     */
+    public static EntityManager createEntityManager() {
+        return factory().createEntityManager();
     }
 }
