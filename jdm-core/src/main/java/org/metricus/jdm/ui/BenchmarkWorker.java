@@ -281,11 +281,14 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
             PortalSync.uploadCompleted(List.of(benchmark));
         }
         // on the EDT so the archive view check and the insert cannot interleave
-        // with a view switch; runs before done() selects the last row
+        // with a view switch
         final Benchmark completed = benchmark;
         final boolean savedRun = saved;
         SwingUtilities.invokeLater(() -> {
-            if (!App.addCompletedRun(completed, savedRun)) {
+            if (App.addCompletedRun(completed, savedRun)) {
+                // selected here, not in done(), so it never depends on callback order
+                if (Gui.runPanel != null) Gui.runPanel.selectLastRow();
+            } else {
                 msg("Archive view is active: exit archive view to see the new benchmark in the list.");
             }
         });
@@ -324,10 +327,9 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         if (!isCancelled() || !started) {
             returnToIdle();
         }
-        // Switch to Benchmarks tab and select the new record for immediate visibility,
+        // Switch to the Benchmarks tab (the new record is selected when it is listed),
         // or to Events when a problem was logged during the run.
         Gui.selectBottomTab(Gui.eventsNeedAttention ? Tabs.BOTTOM_EVENTS : Tabs.BOTTOM_BENCHMARKS);
-        if (Gui.runPanel != null && !App.archiveViewActive) Gui.runPanel.selectLastRow();
         if (showLockNotice) {
             Gui.showDirectLockKeptNotice(dataDir);
         }

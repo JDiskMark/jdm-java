@@ -148,7 +148,7 @@ public class BenchmarkPanel extends JPanel {
     /** Ids of selected runs that have a database row (never-saved runs have none). */
     private List<UUID> selectedSavedIds() {
         return getSelectedBenchmarks().stream()
-                .filter(b -> b.getId() != null && !b.hasUploadOnlyId())
+                .filter(App::isSavedRun)
                 .map(Benchmark::getId)
                 .toList();
     }

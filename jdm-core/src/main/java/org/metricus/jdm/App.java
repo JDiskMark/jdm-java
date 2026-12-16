@@ -1054,6 +1054,15 @@ public class App {
     }
 
     /**
+     * True when the run has a database row. A failed save can still leave an id
+     * assigned by persist(), so the recorded save outcome is checked too.
+     */
+    public static boolean isSavedRun(Benchmark run) {
+        return run.getId() != null && !run.hasUploadOnlyId()
+                && unsavedRuns.stream().noneMatch(r -> r == run);
+    }
+
+    /**
      * Lists a just-completed run in the Benchmarks table. EDT only, so it cannot
      * interleave with an archive view switch. In archive view the table shows
      * archived runs only, so a new run stays out of it; leaving the view reloads
