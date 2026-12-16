@@ -119,9 +119,12 @@ still creates it as a custom component, so keep its class name and no-arg
 constructor. The table has one row per operation; model column 0 holds the
 benchmark id (hidden) and column 1 the `Benchmark` itself, rendered as the sync
 status. Code that reads cells uses model indices (`BenchmarkPanel.*_COLUMN`).
-Completed runs (single and batch) are listed through `App.addCompletedRun`,
-which skips the table while archive view is active, since that view shows
-archived runs only; leaving the view reloads the new run from the database.
+Completed runs (single and batch) are listed through `App.addCompletedRun` on
+the EDT, so the archive view check cannot interleave with a view switch. It
+skips the table while archive view is active, since that view shows archived
+runs only. Leaving the view reloads saved runs from the database; runs that
+were not saved (auto save off or the save failed) are kept in memory for the
+session and merged back into the active view by `loadBenchmarks`.
 
 ### Portal sync (#303)
 

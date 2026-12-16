@@ -244,12 +244,14 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
             benchmark.recordEndTime();
             benchmark.setBatchId(batchId);
 
+            boolean saved = false;
             if (App.autoSave) {
                 EntityManager em = EM.getEntityManager();
                 try {
                     em.getTransaction().begin();
                     em.persist(benchmark);
                     em.getTransaction().commit();
+                    saved = true;
                 } catch (Exception e) {
                     LOG.log(Level.SEVERE, "Failed to save batch benchmark to DB", e);
                     if (em.getTransaction().isActive()) em.getTransaction().rollback();
@@ -257,7 +259,8 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
             }
 
             final Benchmark finalBenchmark = benchmark;
-            javax.swing.SwingUtilities.invokeLater(() -> App.addCompletedRun(finalBenchmark));
+            final boolean savedRun = saved;
+            javax.swing.SwingUtilities.invokeLater(() -> App.addCompletedRun(finalBenchmark, savedRun));
 
             return new BatchResult.RunResult(drive, driveModel, profile, benchmark,
                     isRetry ? BatchResult.DriveStatus.RETRIED_THEN_COMPLETED

@@ -259,12 +259,14 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         // store local app state
         App.benchmark = benchmark;
 
+        boolean saved = false;
         if (App.autoSave) {
             EntityManager em = EM.getEntityManager();
             try {
                 em.getTransaction().begin();
                 em.persist(benchmark);
                 em.getTransaction().commit();
+                saved = true;
             } catch (Exception e) {
                 Logger.getLogger(BenchmarkWorker.class.getName())
                       .log(Level.SEVERE, "Failed to save benchmark to DB", e);
@@ -278,9 +280,15 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         if (App.sharePortal) {
             PortalSync.uploadCompleted(List.of(benchmark));
         }
-        if (!App.addCompletedRun(benchmark)) {
-            msg("Archive view is active: exit archive view to see the new benchmark in the list.");
-        }
+        // on the EDT so the archive view check and the insert cannot interleave
+        // with a view switch; runs before done() selects the last row
+        final Benchmark completed = benchmark;
+        final boolean savedRun = saved;
+        SwingUtilities.invokeLater(() -> {
+            if (!App.addCompletedRun(completed, savedRun)) {
+                msg("Archive view is active: exit archive view to see the new benchmark in the list.");
+            }
+        });
         App.nextSampleNumber += App.numOfSamples;
         return benchmark;
     }
