@@ -445,6 +445,25 @@ public class Benchmark implements Serializable {
     }
 
     /**
+     * Loads a run with its operations on a new EntityManager and returns it
+     * detached, or null when there is no such row. Safe off the EDT (#303).
+     */
+    @JsonIgnore
+    public static Benchmark findWithOperations(UUID benchmarkId) {
+        EntityManager em = EM.createEntityManager();
+        try {
+            List<Benchmark> found = em.createQuery(
+                    "SELECT DISTINCT b FROM Benchmark b LEFT JOIN FETCH b.operations WHERE b.id = :id",
+                    Benchmark.class)
+                    .setParameter("id", benchmarkId)
+                    .getResultList();
+            return found.isEmpty() ? null : found.get(0);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
      * Persists the upload marker for a saved run (#303). Uses its own
      * EntityManager so it never touches a transaction on the shared instance;
      * safe to call from any thread.

@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.swing.SwingUtilities;
 
+import org.hibernate.Hibernate;
 import org.metricus.jdm.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.util.Portal;
@@ -39,24 +40,27 @@ public final class PortalSync {
     /** Runs reserved for upload, and the counts of runs that were skipped. */
     record Reservation(List<Benchmark> reserved, int alreadyUploaded, int inProgress) {}
 
+    /**
+     * A reserved run. {@code loadCopy} when its lazy operations are not loaded:
+     * the upload thread then loads its own detached copy instead of touching the
+     * shared EntityManager (or blocking the EDT) to load them.
+     */
+    record Upload(Benchmark run, boolean loadCopy) {}
+
     private PortalSync() {}
 
     /** Automatic upload of completed runs when sharing is enabled. */
     public static void uploadCompleted(List<Benchmark> benchmarks) {
         String uploadUrl = Portal.getUploadUrl();
-        loadForUpload(benchmarks);
-        submit(reserve(benchmarks, Portal.hostOf(uploadUrl)).reserved(), uploadUrl, false);
+        submit(plan(reserve(benchmarks, Portal.hostOf(uploadUrl)).reserved()), uploadUrl, false);
     }
 
-    /**
-     * Loads lazy data on the calling thread, which owns the shared
-     * EntityManager, so serializing on the upload thread never touches it.
-     * Operations are lazy; their samples load with them.
-     */
-    static void loadForUpload(List<Benchmark> benchmarks) {
-        for (Benchmark b : benchmarks) {
-            b.getOperations().size();
-        }
+    // runs on the calling thread; checking whether a lazy collection is loaded does not query
+    static List<Upload> plan(List<Benchmark> reserved) {
+        return reserved.stream()
+                .map(b -> new Upload(b, b.getId() != null && !b.hasUploadOnlyId()
+                        && !Hibernate.isInitialized(b.getOperations())))
+                .toList();
     }
 
     /**
@@ -70,7 +74,6 @@ public final class PortalSync {
         }
         String uploadUrl = Portal.getUploadUrl();
         String host = Portal.hostOf(uploadUrl);
-        loadForUpload(benchmarks);
         Reservation r = reserve(benchmarks, host);
         String skipped = skippedText(r, host);
         if (r.reserved().isEmpty()) {
@@ -81,7 +84,7 @@ public final class PortalSync {
             App.msg("Skipping " + skipped + ".");
         }
         App.msg("Uploading " + r.reserved().size() + " benchmark(s) to " + host + "...");
-        submit(r.reserved(), uploadUrl, true);
+        submit(plan(r.reserved()), uploadUrl, true);
     }
 
     private static String skippedText(Reservation r, String host) {
@@ -122,15 +125,21 @@ public final class PortalSync {
         IN_FLIGHT.remove(b);
     }
 
-    private static void submit(List<Benchmark> benchmarks, String uploadUrl, boolean summarize) {
-        if (benchmarks.isEmpty()) return;
+    private static void submit(List<Upload> uploads, String uploadUrl, boolean summarize) {
+        if (uploads.isEmpty()) return;
         String host = Portal.hostOf(uploadUrl);
         UPLOADER.execute(() -> {
             int uploaded = 0;
-            for (Benchmark b : benchmarks) {
+            for (Upload u : uploads) {
+                Benchmark b = u.run();
                 boolean accepted = false;
                 try {
-                    accepted = Portal.upload(b, uploadUrl);
+                    Benchmark payload = u.loadCopy() ? Benchmark.findWithOperations(b.getId()) : b;
+                    if (payload == null) {
+                        App.err("Benchmark " + b.getId() + " could not be loaded for upload.");
+                    } else {
+                        accepted = Portal.upload(payload, uploadUrl);
+                    }
                 } catch (RuntimeException ex) {
                     App.err("Portal upload error: " + ex.getMessage(), ex);
                 }
@@ -149,7 +158,7 @@ public final class PortalSync {
                 });
             }
             if (summarize) {
-                App.msg("Portal upload finished: " + uploaded + " of " + benchmarks.size()
+                App.msg("Portal upload finished: " + uploaded + " of " + uploads.size()
                         + " benchmark(s) uploaded.");
             }
         });

@@ -76,6 +76,18 @@ class PortalSyncTest {
     }
 
     @Test
+    void plan_usesInMemoryRunsAsTheyAre() {
+        Benchmark saved = new Benchmark();
+        saved.setId(java.util.UUID.randomUUID());
+        Benchmark unsaved = new Benchmark();
+        unsaved.ensureUploadId();
+        // operations held in memory (not a lazy collection) need no separate load
+        for (PortalSync.Upload u : PortalSync.plan(List.of(saved, unsaved))) {
+            assertFalse(u.loadCopy());
+        }
+    }
+
+    @Test
     void reserve_sameRunTwiceInOneRequest_reservesOnce() {
         Benchmark b = new Benchmark();
         try {

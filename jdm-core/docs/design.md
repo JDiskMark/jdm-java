@@ -155,9 +155,14 @@ The marker is saved by `Benchmark.markUploaded` on the upload thread with its
 own short-lived `EntityManager` (`EM.createEntityManager()`), never the shared
 one, so it cannot roll back or join a save running on another thread. Runs
 whose id was created only for upload (`Benchmark.hasUploadOnlyId()`) have no
-row and are skipped. Before queueing, `PortalSync` loads each run's lazy
-`operations` on the calling thread, so serializing on the upload thread never
-touches the shared `EntityManager`; the in-memory marker is set on the EDT. The
+row and are skipped. Runs whose lazy `operations` are already loaded (fresh
+runs, and active runs listed in the Benchmarks table) are uploaded as they are,
+keeping in-memory data such as start-of-run SMART. Runs whose operations are
+not loaded (e.g. archived batch runs) are loaded by the upload thread as a
+detached copy (`Benchmark.findWithOperations`, own `EntityManager`), so neither
+the EDT nor the shared `EntityManager` does that work; the decision
+(`Hibernate.isInitialized`) is made on the calling thread and does not query.
+The in-memory marker is set on the EDT. The
 in-memory marker is set after the save; if the save fails the run is still
 marked for the session (the portal has it) and an error is logged; a later
 re-upload is harmless because the portal keeps one copy.
