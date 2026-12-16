@@ -43,6 +43,19 @@ public class Portal {
         return HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
     }
 
+    /**
+     * True when the portal reports the run was already uploaded
+     * ({@code 200 {"duplicate": true}}, jdm-web#104).
+     */
+    static boolean isDuplicateResponse(String body) {
+        if (body == null || body.isBlank()) return false;
+        try {
+            return new ObjectMapper().readTree(body).path("duplicate").asBoolean(false);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     public static String getUploadUrl() {
         return uploadProtocol + uploadResourceLocator;
     }
@@ -129,7 +142,11 @@ public class Portal {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() == 201 || response.statusCode() == 200) {
-                App.msg("Benchmark uploaded successfully to " + uploadUrl);
+                if (isDuplicateResponse(response.body())) {
+                    App.msg("Benchmark already on " + uploadUrl + ", kept the existing copy.");
+                } else {
+                    App.msg("Benchmark uploaded successfully to " + uploadUrl);
+                }
                 return true;
             } else {
                 App.err("Error uploading to " + uploadUrl);

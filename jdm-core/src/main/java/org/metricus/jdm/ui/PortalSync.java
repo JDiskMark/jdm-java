@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.swing.SwingUtilities;
@@ -19,9 +20,11 @@ import org.metricus.jdm.util.Portal;
  * background thread; a run is marked synced only after the portal accepts it,
  * so a failed upload stays local only and can be retried.
  *
- * <p>The portal assigns a new id to every upload, so a run must never be sent
- * twice: checking and reserving a run is atomic, and the reservation is held
- * until the run is marked uploaded (or released when the upload fails).
+ * <p>The portal deduplicates on the run's UUID, sent as {@code _id}
+ * (jdm-web#104), so a retry after a timeout, crash or portal switch is safe.
+ * The client still avoids needless re-sends: checking and reserving a run is
+ * atomic, and the reservation is held until the run is marked uploaded (or
+ * released when the upload fails).
  */
 public final class PortalSync {
 
@@ -89,6 +92,11 @@ public final class PortalSync {
             if (b.isUploadedTo(host)) {
                 uploaded++;
             } else if (IN_FLIGHT.add(b)) {
+                // runs not saved to the database have no id; the portal needs a
+                // stable one to recognize a retry
+                if (b.getId() == null) {
+                    b.setId(UUID.randomUUID());
+                }
                 reserved.add(b);
             } else {
                 inProgress++;
@@ -126,7 +134,7 @@ public final class PortalSync {
                 LocalDateTime now = LocalDateTime.now();
                 persistMarker(b, host, now);
                 // the portal accepted the run, so it is marked uploaded even when the
-                // marker could not be saved; a retry would create a duplicate record
+                // marker could not be saved
                 markUploadedAndRelease(b, host, now);
                 SwingUtilities.invokeLater(PortalSync::refreshViews);
             }
@@ -145,7 +153,7 @@ public final class PortalSync {
         } catch (RuntimeException ex) {
             App.err("Benchmark " + b.getId() + " was uploaded to " + host
                     + " but its sync status could not be saved; it will show as local only"
-                    + " after restart. Do not upload it again.", ex);
+                    + " after restart. Uploading it again is safe, the portal keeps one copy.", ex);
         }
     }
 

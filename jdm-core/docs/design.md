@@ -135,8 +135,12 @@ uploads are dropped on exit and those runs stay local only). `Portal` sets a
 block the queue. A run is marked synced
 (`Benchmark.uploadedAt` / `uploadHost`, see `database.md`) only when
 `Portal.upload` returns true (HTTP 200/201), so failures stay local only and
-can be retried. The portal assigns a new id to every upload, so a run must
-never be sent twice:
+can be retried. The portal guarantees one record per run: it deduplicates on
+the run's UUID (sent as `_id`) and answers a repeat upload with
+`200 {"duplicate": true}` (jdm-web#104), which the client treats as success.
+So a retry after a timeout, a crash before the marker is saved, or a portal
+switch in dev mode is safe. Runs not saved to Derby get a UUID when first
+reserved so retries match too. The client still avoids needless re-sends:
 
 - the upload URL is captured once per request; the run is sent to it and its
   host is what gets recorded;
@@ -151,8 +155,8 @@ The marker is saved by `Benchmark.markUploaded` on the upload thread with its
 own short-lived `EntityManager` (`EM.createEntityManager()`), never the shared
 one, so it cannot roll back or join a save running on another thread. The
 in-memory marker is set after the save; if the save fails the run is still
-marked for the session (the portal has it) and an error is logged, since
-clearing it would invite a duplicate upload.
+marked for the session (the portal has it) and an error is logged; a later
+re-upload is harmless because the portal keeps one copy.
 
 `SyncStatusRenderer` draws a `SyncStatusIcon` relative to the active upload
 host: solid cloud = synced, crossed-out cloud = local only, half-filled cloud

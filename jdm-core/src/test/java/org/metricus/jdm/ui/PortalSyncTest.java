@@ -46,6 +46,21 @@ class PortalSyncTest {
     }
 
     @Test
+    void reserve_givesUnsavedRunsAStableId() {
+        Benchmark unsaved = new Benchmark();
+        try {
+            PortalSync.reserve(List.of(unsaved), HOST);
+            assertNotNull(unsaved.getId());
+            java.util.UUID id = unsaved.getId();
+            PortalSync.release(unsaved);
+            PortalSync.reserve(List.of(unsaved), HOST);
+            assertEquals(id, unsaved.getId());
+        } finally {
+            PortalSync.release(unsaved);
+        }
+    }
+
+    @Test
     void reserve_sameRunTwiceInOneRequest_reservesOnce() {
         Benchmark b = new Benchmark();
         try {
