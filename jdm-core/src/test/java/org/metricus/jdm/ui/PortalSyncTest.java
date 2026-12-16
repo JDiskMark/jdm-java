@@ -51,12 +51,27 @@ class PortalSyncTest {
         try {
             PortalSync.reserve(List.of(unsaved), HOST);
             assertNotNull(unsaved.getId());
+            assertTrue(unsaved.hasUploadOnlyId(), "unsaved run must not be written to the database");
             java.util.UUID id = unsaved.getId();
             PortalSync.release(unsaved);
             PortalSync.reserve(List.of(unsaved), HOST);
             assertEquals(id, unsaved.getId());
         } finally {
             PortalSync.release(unsaved);
+        }
+    }
+
+    @Test
+    void reserve_keepsTheIdOfASavedRun() {
+        Benchmark saved = new Benchmark();
+        java.util.UUID id = java.util.UUID.randomUUID();
+        saved.setId(id);
+        try {
+            PortalSync.reserve(List.of(saved), HOST);
+            assertEquals(id, saved.getId());
+            assertFalse(saved.hasUploadOnlyId());
+        } finally {
+            PortalSync.release(saved);
         }
     }
 

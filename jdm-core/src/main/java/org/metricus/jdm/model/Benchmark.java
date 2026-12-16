@@ -249,6 +249,23 @@ public class Benchmark implements Serializable {
         this.uploadedAt = when;
     }
 
+    // set when an unsaved run gets an id only so the portal can recognize retries
+    @Transient
+    @JsonIgnore
+    private boolean uploadOnlyId;
+
+    /** Gives a run that was never saved a stable id for upload; saved runs keep theirs. */
+    public void ensureUploadId() {
+        if (id == null) {
+            id = UUID.randomUUID();
+            uploadOnlyId = true;
+        }
+    }
+
+    /** True when the id exists only for upload, i.e. there is no database row. */
+    @JsonIgnore
+    public boolean hasUploadOnlyId() { return uploadOnlyId; }
+
     // get the first operation of that type
     public BenchmarkOperation getOperation(IOMode mode) {
         for (BenchmarkOperation operation : operations) {

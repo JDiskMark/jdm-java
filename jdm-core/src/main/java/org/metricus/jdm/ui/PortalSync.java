@@ -6,7 +6,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.swing.SwingUtilities;
@@ -45,7 +44,19 @@ public final class PortalSync {
     /** Automatic upload of completed runs when sharing is enabled. */
     public static void uploadCompleted(List<Benchmark> benchmarks) {
         String uploadUrl = Portal.getUploadUrl();
+        loadForUpload(benchmarks);
         submit(reserve(benchmarks, Portal.hostOf(uploadUrl)).reserved(), uploadUrl, false);
+    }
+
+    /**
+     * Loads lazy data on the calling thread, which owns the shared
+     * EntityManager, so serializing on the upload thread never touches it.
+     * Operations are lazy; their samples load with them.
+     */
+    static void loadForUpload(List<Benchmark> benchmarks) {
+        for (Benchmark b : benchmarks) {
+            b.getOperations().size();
+        }
     }
 
     /**
@@ -59,6 +70,7 @@ public final class PortalSync {
         }
         String uploadUrl = Portal.getUploadUrl();
         String host = Portal.hostOf(uploadUrl);
+        loadForUpload(benchmarks);
         Reservation r = reserve(benchmarks, host);
         String skipped = skippedText(r, host);
         if (r.reserved().isEmpty()) {
@@ -92,11 +104,7 @@ public final class PortalSync {
             if (b.isUploadedTo(host)) {
                 uploaded++;
             } else if (IN_FLIGHT.add(b)) {
-                // runs not saved to the database have no id; the portal needs a
-                // stable one to recognize a retry
-                if (b.getId() == null) {
-                    b.setId(UUID.randomUUID());
-                }
+                b.ensureUploadId();
                 reserved.add(b);
             } else {
                 inProgress++;
@@ -134,9 +142,11 @@ public final class PortalSync {
                 LocalDateTime now = LocalDateTime.now();
                 persistMarker(b, host, now);
                 // the portal accepted the run, so it is marked uploaded even when the
-                // marker could not be saved
-                markUploadedAndRelease(b, host, now);
-                SwingUtilities.invokeLater(PortalSync::refreshViews);
+                // marker could not be saved; set on the EDT, which owns the entities
+                SwingUtilities.invokeLater(() -> {
+                    markUploadedAndRelease(b, host, now);
+                    refreshViews();
+                });
             }
             if (summarize) {
                 App.msg("Portal upload finished: " + uploaded + " of " + benchmarks.size()
@@ -147,7 +157,7 @@ public final class PortalSync {
 
     // runs on the upload thread; Benchmark.markUploaded uses its own EntityManager
     private static void persistMarker(Benchmark b, String host, LocalDateTime when) {
-        if (b.getId() == null) return; // not saved to the database (auto save off)
+        if (b.getId() == null || b.hasUploadOnlyId()) return; // no database row (auto save off)
         try {
             Benchmark.markUploaded(b.getId(), host, when);
         } catch (RuntimeException ex) {

@@ -153,7 +153,11 @@ reserved so retries match too. The client still avoids needless re-sends:
 
 The marker is saved by `Benchmark.markUploaded` on the upload thread with its
 own short-lived `EntityManager` (`EM.createEntityManager()`), never the shared
-one, so it cannot roll back or join a save running on another thread. The
+one, so it cannot roll back or join a save running on another thread. Runs
+whose id was created only for upload (`Benchmark.hasUploadOnlyId()`) have no
+row and are skipped. Before queueing, `PortalSync` loads each run's lazy
+`operations` on the calling thread, so serializing on the upload thread never
+touches the shared `EntityManager`; the in-memory marker is set on the EDT. The
 in-memory marker is set after the save; if the save fails the run is still
 marked for the session (the portal has it) and an error is logged; a later
 re-upload is harmless because the portal keeps one copy.
