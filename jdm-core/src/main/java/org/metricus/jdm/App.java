@@ -1035,6 +1035,27 @@ public class App {
         }
     }
 
+    /**
+     * Lists a just-completed run in the Benchmarks table. In archive view the
+     * table shows archived runs only, so a new run stays out of it; leaving the
+     * view reloads it from the database.
+     *
+     * @return true when the run was listed
+     */
+    public static boolean addCompletedRun(Benchmark run) {
+        if (archiveViewActive) {
+            return false;
+        }
+        benchmarks.put(run.getStartTimeString(), run);
+        for (BenchmarkOperation o : run.getOperations()) {
+            operations.put(o.getStartTimeString(), o);
+        }
+        if (mode == Mode.GUI && Gui.runPanel != null) {
+            Gui.runPanel.addRun(run);
+        }
+        return true;
+    }
+
     public static void deleteAllBenchmarks() {
         Benchmark.deleteAll();
         benchmarks.clear();

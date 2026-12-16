@@ -258,10 +258,6 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
 
         // store local app state
         App.benchmark = benchmark;
-        App.benchmarks.put(benchmark.getStartTimeString(), benchmark);
-        for (BenchmarkOperation o : benchmark.getOperations()) {
-            App.operations.put(o.getStartTimeString(), o);
-        }
 
         if (App.autoSave) {
             EntityManager em = EM.getEntityManager();
@@ -282,7 +278,9 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         if (App.sharePortal) {
             PortalSync.uploadCompleted(List.of(benchmark));
         }
-        Gui.runPanel.addRun(benchmark);
+        if (!App.addCompletedRun(benchmark)) {
+            msg("Archive view is active: exit archive view to see the new benchmark in the list.");
+        }
         App.nextSampleNumber += App.numOfSamples;
         return benchmark;
     }
@@ -321,7 +319,7 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         // Switch to Benchmarks tab and select the new record for immediate visibility,
         // or to Events when a problem was logged during the run.
         Gui.selectBottomTab(Gui.eventsNeedAttention ? Tabs.BOTTOM_EVENTS : Tabs.BOTTOM_BENCHMARKS);
-        if (Gui.runPanel != null) Gui.runPanel.selectLastRow();
+        if (Gui.runPanel != null && !App.archiveViewActive) Gui.runPanel.selectLastRow();
         if (showLockNotice) {
             Gui.showDirectLockKeptNotice(dataDir);
         }

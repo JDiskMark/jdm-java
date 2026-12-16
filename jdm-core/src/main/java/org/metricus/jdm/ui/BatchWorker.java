@@ -17,7 +17,6 @@ import org.metricus.jdm.model.BatchEvent;
 import org.metricus.jdm.model.BatchResult;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.model.Sample;
-import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.EM;
 import org.metricus.jdm.os.SleepInhibitor;
@@ -258,13 +257,7 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
             }
 
             final Benchmark finalBenchmark = benchmark;
-            javax.swing.SwingUtilities.invokeLater(() -> {
-                App.benchmarks.put(finalBenchmark.getStartTimeString(), finalBenchmark);
-                for (BenchmarkOperation o : finalBenchmark.getOperations()) {
-                    App.operations.put(o.getStartTimeString(), o);
-                }
-                if (Gui.runPanel != null) Gui.runPanel.addRun(finalBenchmark);
-            });
+            javax.swing.SwingUtilities.invokeLater(() -> App.addCompletedRun(finalBenchmark));
 
             return new BatchResult.RunResult(drive, driveModel, profile, benchmark,
                     isRetry ? BatchResult.DriveStatus.RETRIED_THEN_COMPLETED
