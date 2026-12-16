@@ -427,13 +427,14 @@ public class Benchmark implements Serializable {
         em.getTransaction().commit();
     }
 
-    /** Persists the upload marker for a saved run (#303). */
+    /**
+     * Persists the upload marker for a saved run (#303). Uses its own
+     * EntityManager so it never touches a transaction on the shared instance;
+     * safe to call from any thread.
+     */
     @JsonIgnore
     public static void markUploaded(UUID benchmarkId, String host, LocalDateTime when) {
-        EntityManager em = EM.getEntityManager();
-        if (em.getTransaction().isActive()) {
-            em.getTransaction().rollback();
-        }
+        EntityManager em = EM.createEntityManager();
         try {
             em.getTransaction().begin();
             em.createQuery("UPDATE Benchmark b SET b.uploadedAt = :when, b.uploadHost = :host WHERE b.id = :id")
@@ -447,6 +448,8 @@ public class Benchmark implements Serializable {
                 em.getTransaction().rollback();
             }
             throw e;
+        } finally {
+            em.close();
         }
     }
 

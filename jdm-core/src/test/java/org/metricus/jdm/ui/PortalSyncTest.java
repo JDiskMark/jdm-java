@@ -1,0 +1,58 @@
+package org.metricus.jdm.ui;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.metricus.jdm.model.Benchmark;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Duplicate-upload protection in PortalSync (#303). No network or database. */
+class PortalSyncTest {
+
+    private static final String HOST = "test.jdiskmark.net";
+
+    @Test
+    void reserve_isAtomicAndCountsSkippedRuns() {
+        Benchmark fresh = new Benchmark();
+        Benchmark uploaded = new Benchmark();
+        uploaded.setUploaded(HOST, LocalDateTime.now());
+        try {
+            PortalSync.Reservation first = PortalSync.reserve(List.of(fresh, uploaded), HOST);
+            assertEquals(List.of(fresh), first.reserved());
+            assertEquals(1, first.alreadyUploaded());
+            assertEquals(0, first.inProgress());
+
+            // a second request while the first is queued must not reserve it again
+            PortalSync.Reservation second = PortalSync.reserve(List.of(fresh), HOST);
+            assertTrue(second.reserved().isEmpty());
+            assertEquals(1, second.inProgress());
+            assertEquals(0, second.alreadyUploaded());
+        } finally {
+            PortalSync.release(fresh);
+        }
+    }
+
+    @Test
+    void release_allowsRetryAfterFailedUpload() {
+        Benchmark b = new Benchmark();
+        try {
+            assertEquals(1, PortalSync.reserve(List.of(b), HOST).reserved().size());
+            PortalSync.release(b);
+            assertEquals(1, PortalSync.reserve(List.of(b), HOST).reserved().size());
+        } finally {
+            PortalSync.release(b);
+        }
+    }
+
+    @Test
+    void reserve_sameRunTwiceInOneRequest_reservesOnce() {
+        Benchmark b = new Benchmark();
+        try {
+            PortalSync.Reservation r = PortalSync.reserve(List.of(b, b), HOST);
+            assertEquals(1, r.reserved().size());
+        } finally {
+            PortalSync.release(b);
+        }
+    }
+}

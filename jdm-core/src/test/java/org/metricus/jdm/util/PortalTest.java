@@ -54,4 +54,10 @@ class PortalTest {
         Portal.uploadResourceLocator = Portal.PRODUCTION_UPLOAD_LOCATOR;
         assertEquals("www.jdiskmark.net", Portal.getUploadHost());
     }
+
+    @Test
+    void hostOf_matchesTheUrlItWasGiven() {
+        assertEquals("test.jdiskmark.net", Portal.hostOf("https://test.jdiskmark.net/api/benchmarks/upload"));
+        assertEquals("localhost:5000", Portal.hostOf("http://localhost:5000/api/benchmarks/upload"));
+    }
 }

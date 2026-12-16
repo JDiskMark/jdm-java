@@ -13,6 +13,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 
 import org.metricus.jdm.App;
 
@@ -32,6 +33,16 @@ public class Portal {
     static public String uploadResourceLocator = TEST_UPLOAD_LOCATOR;
     static public String uploadProtocol = HTTPS;
 
+    // uploads run one at a time (PortalSync), so a server that accepts the
+    // connection but never answers must not block the queue; timeouts surface
+    // as HttpTimeoutException (an IOException) and the run stays local only
+    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
+
+    private static HttpClient newClient() {
+        return HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
+    }
+
     public static String getUploadUrl() {
         return uploadProtocol + uploadResourceLocator;
     }
@@ -41,15 +52,20 @@ public class Portal {
      * {@code test.jdiskmark.net}; recorded with each upload (#303).
      */
     public static String getUploadHost() {
+        return hostOf(getUploadUrl());
+    }
+
+    /** Host (with port when given) of an upload URL, lower case. */
+    public static String hostOf(String uploadUrl) {
         try {
-            String authority = URI.create(getUploadUrl()).getAuthority();
+            String authority = URI.create(uploadUrl).getAuthority();
             if (authority != null) return authority.toLowerCase();
         } catch (IllegalArgumentException ignored) {
-            // fall through to the raw locator
+            // fall through to the raw text
         }
-        String locator = uploadResourceLocator == null ? "" : uploadResourceLocator;
-        int slash = locator.indexOf('/');
-        return (slash >= 0 ? locator.substring(0, slash) : locator).toLowerCase();
+        String rest = uploadUrl == null ? "" : uploadUrl.replaceFirst("^[a-zA-Z]+://", "");
+        int slash = rest.indexOf('/');
+        return (slash >= 0 ? rest.substring(0, slash) : rest).toLowerCase();
     }
 
     // Helper method to check connectivity to the host
@@ -66,11 +82,18 @@ public class Portal {
 
     /** Uploads a benchmark; returns true when the portal accepted it (200/201). */
     public static boolean upload(Benchmark benchmark) {
-        String uploadUrl = getUploadUrl();
+        return upload(benchmark, getUploadUrl());
+    }
+
+    /**
+     * Uploads a benchmark to {@code uploadUrl}, so a caller can record the same
+     * target it sent to (#303); returns true when the portal accepted it.
+     */
+    public static boolean upload(Benchmark benchmark, String uploadUrl) {
         URI uploadUri = URI.create(uploadUrl);
         String host = uploadUri.getHost();
         int port = uploadUri.getPort() != -1 ? uploadUri.getPort()
-                : uploadProtocol.equals(HTTPS) ? 443 : 80;
+                : "https".equalsIgnoreCase(uploadUri.getScheme()) ? 443 : 80;
 
         // Pre-upload check: attempt a short socket connect to verify the host is reachable.
         // This avoids the macOS Local Network permission dialog that InetAddress.getLocalHost()
@@ -94,8 +117,9 @@ public class Portal {
             body.put("startTimeString", benchmark.getStartTimeOffsetString());
             body.put("timeZone", benchmark.getStartTimeZoneId());
             jsonBody = mapper.writeValueAsString(body);
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = newClient();
             HttpRequest request = HttpRequest.newBuilder()
+                    .timeout(REQUEST_TIMEOUT)
                     .uri(URI.create(uploadUrl))
                     .header("Content-Type", "application/json") // Essential for Express to see it
                     .header("Accept", "application/json")
@@ -168,8 +192,9 @@ public class Portal {
         String jsonBody;
         try {
             jsonBody = mapper.writeValueAsString(snap);
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = newClient();
             HttpRequest request = HttpRequest.newBuilder()
+                    .timeout(REQUEST_TIMEOUT)
                     .uri(URI.create(uploadUrl))
                     .header("Content-Type", "application/json")
                     .header("Accept", "application/json")

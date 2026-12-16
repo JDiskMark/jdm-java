@@ -51,7 +51,7 @@ No JSON copy of a benchmark is stored. Export and `Portal.upload` serialise the 
 - Every public getter is part of the payload unless `@JsonIgnore`d; display helpers (`getBwAvgDisplay()`, `isFailed()`) are ignored.
 - Adding a getter changes the portal payload. Confirm the portal tolerates the new field before release.
 - `Benchmark.id` is sent as `_id` (`UuidToMongoIdSerializer`); upload adds `startTimeString` and `timeZone`. The portal currently ignores it and assigns its own id, so uploading the same run twice creates two portal records.
-- `uploadedAt` / `uploadHost` (#303) record that the portal at that host (authority of the upload URL, e.g. `test.jdiskmark.net`) accepted the run (HTTP 200/201). Both are nullable (`null` = local only), `@JsonIgnore`d so they are not part of the payload, and set by `Benchmark.markUploaded` only for runs saved to Derby; an unsaved run keeps the marker in memory for the session. Runs uploaded to a host are not uploaded to it again (see `design.md`, Portal sync).
+- `uploadedAt` / `uploadHost` (#303) record that the portal at that host (authority of the upload URL, e.g. `test.jdiskmark.net`) accepted the run (HTTP 200/201). Both are nullable (`null` = local only), `@JsonIgnore`d so they are not part of the payload, and set by `Benchmark.markUploaded` (its own short-lived `EntityManager`, never the shared one) only for runs saved to Derby; an unsaved run keeps the marker in memory for the session. Runs uploaded to a host are not uploaded to it again (see `design.md`, Portal sync).
 
 ## 6. Guidelines
 

@@ -129,13 +129,30 @@ always available regardless of the Sharing setting; the explicit action is the
 consent, so there is no confirmation dialog. Automatic upload on completion
 (`App.sharePortal`) goes through the same path.
 
-`PortalSync` queues uploads on one background thread. A run is marked synced
+`PortalSync` queues uploads on one background thread (in memory only: queued
+uploads are dropped on exit and those runs stay local only). `Portal` sets a
+10 s connect and 60 s request timeout so a portal that never answers cannot
+block the queue. A run is marked synced
 (`Benchmark.uploadedAt` / `uploadHost`, see `database.md`) only when
 `Portal.upload` returns true (HTTP 200/201), so failures stay local only and
-can be retried. Runs already uploaded to the active host, or already queued,
-are skipped with an Events message, since the portal assigns a new id to every
-upload and a re-upload would create a duplicate. The marker is written on the
-EDT because the shared `EntityManager` is not thread safe.
+can be retried. The portal assigns a new id to every upload, so a run must
+never be sent twice:
+
+- the upload URL is captured once per request; the run is sent to it and its
+  host is what gets recorded;
+- checking and reserving runs is one synchronized step (`PortalSync.reserve`),
+  so automatic and manual uploads cannot queue the same run;
+- the reservation is held until the run is marked uploaded, and released
+  directly when the upload fails;
+- runs already uploaded to the active host, or already queued, are skipped with
+  an Events message that tells the two apart.
+
+The marker is saved by `Benchmark.markUploaded` on the upload thread with its
+own short-lived `EntityManager` (`EM.createEntityManager()`), never the shared
+one, so it cannot roll back or join a save running on another thread. The
+in-memory marker is set after the save; if the save fails the run is still
+marked for the session (the portal has it) and an error is logged, since
+clearing it would invite a duplicate upload.
 
 `SyncStatusRenderer` draws a `SyncStatusIcon` relative to the active upload
 host: solid cloud = synced, crossed-out cloud = local only, half-filled cloud
