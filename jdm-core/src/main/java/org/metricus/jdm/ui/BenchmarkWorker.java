@@ -183,6 +183,19 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
     /** Test data could not be deleted although Direct I/O was kept (#257). */
     private volatile boolean showLockNotice = false;
 
+    // EDT only. The new row is selected once it is listed and done() has run:
+    // done() is delivered after every pending process() batch, so reloading the
+    // run into the chart cannot duplicate samples, and the listing callback may
+    // run before or after done().
+    private boolean listed = false;
+    private boolean finished = false;
+
+    private void selectNewRunWhenReady() {
+        if (listed && finished && !App.archiveViewActive && Gui.runPanel != null) {
+            Gui.runPanel.selectLastRow();
+        }
+    }
+
     private void removeTestData(BenchmarkRunner bRunner) {
         if (!App.autoRemoveData) return;
         if (!bRunner.isCleanupSafe()) {
@@ -285,9 +298,9 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         final Benchmark completed = benchmark;
         final boolean savedRun = saved;
         SwingUtilities.invokeLater(() -> {
-            if (App.addCompletedRun(completed, savedRun)) {
-                // selected here, not in done(), so it never depends on callback order
-                if (Gui.runPanel != null) Gui.runPanel.selectLastRow();
+            listed = App.addCompletedRun(completed, savedRun);
+            if (listed) {
+                selectNewRunWhenReady();
             } else {
                 msg("Archive view is active: exit archive view to see the new benchmark in the list.");
             }
@@ -330,6 +343,8 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         // Switch to the Benchmarks tab (the new record is selected when it is listed),
         // or to Events when a problem was logged during the run.
         Gui.selectBottomTab(Gui.eventsNeedAttention ? Tabs.BOTTOM_EVENTS : Tabs.BOTTOM_BENCHMARKS);
+        finished = true;
+        selectNewRunWhenReady();
         if (showLockNotice) {
             Gui.showDirectLockKeptNotice(dataDir);
         }
