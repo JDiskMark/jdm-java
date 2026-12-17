@@ -74,7 +74,10 @@ public class BatchReportsPanel extends JPanel {
         add(new JScrollPane(historyTable), BorderLayout.CENTER);
     }
 
-    /** Right-click → upload the batch under the cursor (#303). */
+    /**
+     * Right-click → upload the batch under the cursor (#303); shows how many
+     * runs remain, or a disabled status line when none do.
+     */
     private void installUploadMenu() {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem upload = new JMenuItem("Upload Batch to Community Portal");
@@ -90,6 +93,9 @@ public class BatchReportsPanel extends JPanel {
                 int row = historyTable.rowAtPoint(e.getPoint());
                 if (row < 0) return;
                 historyTable.setRowSelectionInterval(row, row);
+                PortalSync.MenuState state = PortalSync.menuState(getSelectedBatchBenchmarks(), true);
+                upload.setText(state.label());
+                upload.setEnabled(state.enabled());
                 menu.show(historyTable, e.getX(), e.getY());
             }
         });

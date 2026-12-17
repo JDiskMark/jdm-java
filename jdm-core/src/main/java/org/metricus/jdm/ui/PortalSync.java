@@ -120,6 +120,40 @@ public final class PortalSync {
         IN_FLIGHT.remove(b);
     }
 
+    /** Label and enabled state of an upload menu item. */
+    public record MenuState(String label, boolean enabled) {}
+
+    /**
+     * Upload menu item for the right-clicked runs against the active portal:
+     * a disabled status line when there is nothing left to upload (#303).
+     */
+    public static MenuState menuState(List<Benchmark> runs, boolean batch) {
+        return menuState(runs, batch, Portal.getUploadHost());
+    }
+
+    static synchronized MenuState menuState(List<Benchmark> runs, boolean batch, String host) {
+        int uploaded = 0;
+        int uploading = 0;
+        for (Benchmark b : runs) {
+            if (b.isUploadedTo(host)) {
+                uploaded++;
+            } else if (IN_FLIGHT.contains(b)) {
+                uploading++;
+            }
+        }
+        int remaining = runs.size() - uploaded - uploading;
+        if (runs.isEmpty()) {
+            return new MenuState(batch ? "Upload Batch to Community Portal" : "Upload to Community Portal", false);
+        }
+        if (remaining == 0) {
+            if (uploading > 0) return new MenuState("Uploading\u2026", false);
+            return new MenuState(batch ? "All runs uploaded to " + host : "Uploaded to " + host, false);
+        }
+        if (!batch) return new MenuState("Upload to Community Portal", true);
+        if (remaining == runs.size()) return new MenuState("Upload Batch to Community Portal", true);
+        return new MenuState("Upload " + remaining + " remaining run" + (remaining == 1 ? "" : "s"), true);
+    }
+
     private static synchronized void markUploadedAndRelease(Benchmark b, String host, LocalDateTime when) {
         b.setUploaded(host, when);
         IN_FLIGHT.remove(b);

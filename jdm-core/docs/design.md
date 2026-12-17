@@ -119,12 +119,25 @@ still creates it as a custom component, so keep its class name and no-arg
 constructor. The table has one row per operation; model column 0 holds the
 benchmark id (hidden) and column 1 the `Benchmark` itself, rendered as the sync
 status. Code that reads cells uses model indices (`BenchmarkPanel.*_COLUMN`).
+Completed runs (single and batch) are listed through `App.addCompletedRun` on
+the EDT, so the archive view check cannot interleave with a view switch. It
+skips the table while archive view is active, since that view shows archived
+runs only. Leaving the view reloads saved runs from the database; runs that
+were not saved (auto save off or the save failed) are kept in memory for the
+session and merged back into the active view by `loadBenchmarks`.
 
 ### Portal sync (#303)
 
 Any run can be uploaded after the fact: right-click a row in Benchmarks
 (*Upload to Community Portal*), a row in Batch Reports (*Upload Batch to
-Community Portal*), or *Action → Upload Selected Benchmark*. Manual upload is
+Community Portal*), or *Action → Upload Selected Benchmark*. The right-click
+item is built from `PortalSync.menuState` each time the menu opens: a disabled
+status line (*Uploaded to &lt;host&gt;*, *All runs uploaded to &lt;host&gt;*,
+*Uploading…*) when nothing is left to upload, and *Upload N remaining runs* for
+a partly uploaded batch. The Benchmarks menu also has *Archive* (*Unarchive* in
+archive view) and *Delete…*; delete uses the existing confirmation and notes
+that a portal copy is kept. Runs that were never saved have nothing to archive
+or delete. Manual upload is
 always available regardless of the Sharing setting; the explicit action is the
 consent, so there is no confirmation dialog. Automatic upload on completion
 (`App.sharePortal`) goes through the same path.

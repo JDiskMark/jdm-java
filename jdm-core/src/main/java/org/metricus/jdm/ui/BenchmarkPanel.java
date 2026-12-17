@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import javax.swing.GroupLayout;
 import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
@@ -18,6 +19,7 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableColumnModel;
 
+import org.metricus.jdm.App;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
 
@@ -106,12 +108,24 @@ public class BenchmarkPanel extends JPanel {
                         .addContainerGap()));
     }
 
-    /** Right-click → upload the benchmark under the cursor (#303). */
+    /**
+     * Right-click menu for the benchmark under the cursor (#303): upload, shown
+     * as a disabled status line when already uploaded or uploading, archive (or
+     * unarchive in archive view) and delete.
+     */
     private void installUploadMenu() {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem upload = new JMenuItem("Upload to Community Portal");
         upload.addActionListener(e -> PortalSync.uploadOnDemand(getSelectedBenchmarks()));
         menu.add(upload);
+        menu.addSeparator();
+        JMenuItem archive = new JMenuItem("Archive");
+        archive.addActionListener(e -> archiveSelected());
+        menu.add(archive);
+        menu.addSeparator();
+        JMenuItem delete = new JMenuItem("Delete…");
+        delete.addActionListener(e -> deleteSelected());
+        menu.add(delete);
 
         runTable.addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) { maybeShow(e); }
@@ -122,9 +136,55 @@ public class BenchmarkPanel extends JPanel {
                 int row = runTable.rowAtPoint(e.getPoint());
                 if (row < 0) return;
                 runTable.setRowSelectionInterval(row, row);
+                PortalSync.MenuState state = PortalSync.menuState(getSelectedBenchmarks(), false);
+                upload.setText(state.label());
+                upload.setEnabled(state.enabled());
+                archive.setText(App.archiveViewActive ? "Unarchive" : "Archive");
                 menu.show(runTable, e.getX(), e.getY());
             }
         });
+    }
+
+    /** Ids of selected runs that have a database row (never-saved runs have none). */
+    private List<UUID> selectedSavedIds() {
+        return getSelectedBenchmarks().stream()
+                .filter(App::isSavedRun)
+                .map(Benchmark::getId)
+                .toList();
+    }
+
+    private void archiveSelected() {
+        List<UUID> ids = selectedSavedIds();
+        if (ids.isEmpty()) {
+            App.msg("Benchmark was not saved, nothing to archive.");
+            return;
+        }
+        if (App.archiveViewActive) {
+            App.unarchiveBenchmarks(ids);
+            App.msg("Unarchived " + ids.size() + " benchmark(s).");
+        } else {
+            App.archiveBenchmarks(ids);
+            App.msg("Archived " + ids.size() + " benchmark(s).");
+        }
+    }
+
+    private void deleteSelected() {
+        List<Benchmark> selected = getSelectedBenchmarks();
+        List<UUID> ids = selectedSavedIds();
+        if (ids.isEmpty()) {
+            App.msg("Benchmark was not saved, nothing to delete.");
+            return;
+        }
+        boolean uploaded = selected.stream().anyMatch(b -> b.getUploadedAt() != null);
+        String question = "Delete selected benchmark?" + (uploaded
+                ? "\nThis removes it from this computer only; the copy on the community portal is kept."
+                : "");
+        int result = JOptionPane.showConfirmDialog(this, question, "Confirm Delete",
+                JOptionPane.YES_NO_OPTION);
+        if (result == JOptionPane.YES_OPTION) {
+            App.deleteBenchmarks(ids);
+            App.msg("Deleted " + ids.size() + " benchmark(s).");
+        }
     }
 
     public void addRun(Benchmark run) {

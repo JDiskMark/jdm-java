@@ -88,6 +88,49 @@ class PortalSyncTest {
     }
 
     @Test
+    void menuState_benchmark_showsStatusWhenNothingToUpload() {
+        Benchmark local = new Benchmark();
+        Benchmark uploaded = new Benchmark();
+        uploaded.setUploaded(HOST, LocalDateTime.now());
+
+        assertEquals(new PortalSync.MenuState("Upload to Community Portal", true),
+                PortalSync.menuState(List.of(local), false, HOST));
+        assertEquals(new PortalSync.MenuState("Uploaded to " + HOST, false),
+                PortalSync.menuState(List.of(uploaded), false, HOST));
+        try {
+            PortalSync.reserve(List.of(local), HOST);
+            assertEquals(new PortalSync.MenuState("Uploading\u2026", false),
+                    PortalSync.menuState(List.of(local), false, HOST));
+        } finally {
+            PortalSync.release(local);
+        }
+    }
+
+    @Test
+    void menuState_batch_countsRemainingRuns() {
+        Benchmark a = new Benchmark();
+        Benchmark b = new Benchmark();
+        Benchmark done = new Benchmark();
+        done.setUploaded(HOST, LocalDateTime.now());
+
+        assertEquals(new PortalSync.MenuState("Upload Batch to Community Portal", true),
+                PortalSync.menuState(List.of(a, b), true, HOST));
+        assertEquals(new PortalSync.MenuState("Upload 2 remaining runs", true),
+                PortalSync.menuState(List.of(a, b, done), true, HOST));
+        assertEquals(new PortalSync.MenuState("Upload 1 remaining run", true),
+                PortalSync.menuState(List.of(a, done), true, HOST));
+        assertEquals(new PortalSync.MenuState("All runs uploaded to " + HOST, false),
+                PortalSync.menuState(List.of(done), true, HOST));
+        try {
+            PortalSync.reserve(List.of(a), HOST);
+            assertEquals(new PortalSync.MenuState("Uploading\u2026", false),
+                    PortalSync.menuState(List.of(a, done), true, HOST));
+        } finally {
+            PortalSync.release(a);
+        }
+    }
+
+    @Test
     void reserve_sameRunTwiceInOneRequest_reservesOnce() {
         Benchmark b = new Benchmark();
         try {

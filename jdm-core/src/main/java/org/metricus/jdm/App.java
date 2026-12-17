@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
@@ -1025,6 +1026,12 @@ public class App {
                 operations.put(o.getStartTimeString(), o);
             }
         });
+        // runs not saved to the database are only in memory; keep them in the active view
+        if (!archiveViewActive) {
+            for (Benchmark run : unsavedRuns) {
+                putRun(run);
+            }
+        }
 
         // populate gui table
         if (mode == Mode.GUI) {
@@ -1035,8 +1042,52 @@ public class App {
         }
     }
 
+    // completed runs that were not saved to the database (auto save off or the
+    // save failed); session only, merged into the active view by loadBenchmarks
+    private static final List<Benchmark> unsavedRuns = new ArrayList<>();
+
+    private static void putRun(Benchmark run) {
+        benchmarks.put(run.getStartTimeString(), run);
+        for (BenchmarkOperation o : run.getOperations()) {
+            operations.put(o.getStartTimeString(), o);
+        }
+    }
+
+    /**
+     * True when the run has a database row. A failed save can still leave an id
+     * assigned by persist(), so the recorded save outcome is checked too.
+     */
+    public static boolean isSavedRun(Benchmark run) {
+        return run.getId() != null && !run.hasUploadOnlyId()
+                && unsavedRuns.stream().noneMatch(r -> r == run);
+    }
+
+    /**
+     * Lists a just-completed run in the Benchmarks table. EDT only, so it cannot
+     * interleave with an archive view switch. In archive view the table shows
+     * archived runs only, so a new run stays out of it; leaving the view reloads
+     * saved runs from the database and re-adds unsaved ones from memory.
+     *
+     * @param saved whether the run was saved to the database
+     * @return true when the run was listed
+     */
+    public static boolean addCompletedRun(Benchmark run, boolean saved) {
+        if (!saved) {
+            unsavedRuns.add(run);
+        }
+        if (archiveViewActive) {
+            return false;
+        }
+        putRun(run);
+        if (mode == Mode.GUI && Gui.runPanel != null) {
+            Gui.runPanel.addRun(run);
+        }
+        return true;
+    }
+
     public static void deleteAllBenchmarks() {
         Benchmark.deleteAll();
+        unsavedRuns.clear();
         benchmarks.clear();
         loadBenchmarks();
     }

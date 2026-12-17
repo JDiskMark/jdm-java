@@ -183,6 +183,19 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
     /** Test data could not be deleted although Direct I/O was kept (#257). */
     private volatile boolean showLockNotice = false;
 
+    // EDT only. The new row is selected once it is listed and done() has run:
+    // done() is delivered after every pending process() batch, so reloading the
+    // run into the chart cannot duplicate samples, and the listing callback may
+    // run before or after done().
+    private boolean listed = false;
+    private boolean finished = false;
+
+    private void selectNewRunWhenReady() {
+        if (listed && finished && !App.archiveViewActive && Gui.runPanel != null) {
+            Gui.runPanel.selectLastRow();
+        }
+    }
+
     private void removeTestData(BenchmarkRunner bRunner) {
         if (!App.autoRemoveData) return;
         if (!bRunner.isCleanupSafe()) {
@@ -258,17 +271,15 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
 
         // store local app state
         App.benchmark = benchmark;
-        App.benchmarks.put(benchmark.getStartTimeString(), benchmark);
-        for (BenchmarkOperation o : benchmark.getOperations()) {
-            App.operations.put(o.getStartTimeString(), o);
-        }
 
+        boolean saved = false;
         if (App.autoSave) {
             EntityManager em = EM.getEntityManager();
             try {
                 em.getTransaction().begin();
                 em.persist(benchmark);
                 em.getTransaction().commit();
+                saved = true;
             } catch (Exception e) {
                 Logger.getLogger(BenchmarkWorker.class.getName())
                       .log(Level.SEVERE, "Failed to save benchmark to DB", e);
@@ -282,7 +293,18 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         if (App.sharePortal) {
             PortalSync.uploadCompleted(List.of(benchmark));
         }
-        Gui.runPanel.addRun(benchmark);
+        // on the EDT so the archive view check and the insert cannot interleave
+        // with a view switch
+        final Benchmark completed = benchmark;
+        final boolean savedRun = saved;
+        SwingUtilities.invokeLater(() -> {
+            listed = App.addCompletedRun(completed, savedRun);
+            if (listed) {
+                selectNewRunWhenReady();
+            } else {
+                msg("Archive view is active: exit archive view to see the new benchmark in the list.");
+            }
+        });
         App.nextSampleNumber += App.numOfSamples;
         return benchmark;
     }
@@ -318,10 +340,11 @@ public class BenchmarkWorker extends SwingWorker<Benchmark, Sample> {
         if (!isCancelled() || !started) {
             returnToIdle();
         }
-        // Switch to Benchmarks tab and select the new record for immediate visibility,
+        // Switch to the Benchmarks tab (the new record is selected when it is listed),
         // or to Events when a problem was logged during the run.
         Gui.selectBottomTab(Gui.eventsNeedAttention ? Tabs.BOTTOM_EVENTS : Tabs.BOTTOM_BENCHMARKS);
-        if (Gui.runPanel != null) Gui.runPanel.selectLastRow();
+        finished = true;
+        selectNewRunWhenReady();
         if (showLockNotice) {
             Gui.showDirectLockKeptNotice(dataDir);
         }
