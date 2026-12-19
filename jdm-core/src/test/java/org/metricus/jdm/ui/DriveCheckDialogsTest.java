@@ -1,0 +1,43 @@
+package org.metricus.jdm.ui;
+
+import java.io.File;
+import java.util.List;
+
+import org.metricus.jdm.App;
+import org.metricus.jdm.core.DriveChecker;
+import org.metricus.jdm.model.BenchmarkProfile;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Text of the batch space warning (#300). Headless-safe, shows no dialog. */
+class DriveCheckDialogsTest {
+
+    @Test
+    void batchSpaceDetails_listsDriveRunsAndLockedData() {
+        File drive = new File("E:\\");
+        DriveChecker.SpaceShortfall shortfall = new DriveChecker.SpaceShortfall(drive, drive,
+                14 * App.GIGABYTE, 2 * App.GIGABYTE,
+                List.of(new DriveChecker.ProfileNeed(BenchmarkProfile.MAX_THROUGHPUT, 28 * App.GIGABYTE)));
+
+        String text = DriveCheckDialogs.batchSpaceDetails(List.of(shortfall));
+
+        assertTrue(text.contains(drive.getAbsolutePath() + "  (14.0 GB available)"), text);
+        assertTrue(text.contains("Max Throughput needs 28.0 GB"), text);
+        assertTrue(text.contains("Restarting JDiskMark frees 2.0 GB"), text);
+    }
+
+    @Test
+    void batchSpaceDetails_omitsLockedLineWhenNothingIsLocked() {
+        File drive = new File("E:\\");
+        DriveChecker.SpaceShortfall shortfall = new DriveChecker.SpaceShortfall(drive, drive,
+                App.GIGABYTE, 0,
+                List.of(new DriveChecker.ProfileNeed(BenchmarkProfile.QUICK_TEST, 2 * App.GIGABYTE)));
+
+        assertFalse(DriveCheckDialogs.batchSpaceDetails(List.of(shortfall)).contains("Restarting"));
+    }
+
+    @Test
+    void confirmBatchSpace_startsWithoutAskingWhenEverythingFits() {
+        assertTrue(DriveCheckDialogs.confirmBatchSpace(List.of(), 4));
+    }
+}

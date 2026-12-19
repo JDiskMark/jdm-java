@@ -1,6 +1,8 @@
 package org.metricus.jdm.ui;
 
 import java.io.File;
+import java.util.List;
+import java.util.stream.Collectors;
 import javax.swing.JOptionPane;
 
 import org.metricus.jdm.App;
@@ -40,6 +42,64 @@ public final class DriveCheckDialogs {
                     JOptionPane.showMessageDialog(Gui.mainFrame, result.message(),
                             "File size limit", JOptionPane.WARNING_MESSAGE);
         }
+    }
+
+    /**
+     * Warns before a batch starts that some runs won't have enough space and
+     * will be skipped (#300). Shows nothing when every run fits.
+     *
+     * @param shortfalls drives with runs that won't fit, from
+     *                   {@link DriveChecker#checkBatchSpace}
+     * @param totalRuns  the number of runs in the batch
+     * @return true to start the batch, false to go back
+     */
+    public static boolean confirmBatchSpace(List<DriveChecker.SpaceShortfall> shortfalls, int totalRuns) {
+        if (shortfalls.isEmpty()) return true;
+        int skipped = shortfalls.stream().mapToInt(s -> s.profiles().size()).sum();
+        App.warn("Not enough disk space for " + skipped + " of " + totalRuns + " batch runs: "
+                + shortfalls.stream()
+                        .map(s -> s.location().getAbsolutePath() + " (" + s.profiles().stream()
+                                .map(n -> n.profile().getName())
+                                .collect(Collectors.joining(", ")) + ")")
+                        .collect(Collectors.joining("; ")));
+
+        String details = batchSpaceDetails(shortfalls) + BATCH_SPACE_ADVICE;
+        if (skipped >= totalRuns) {
+            JOptionPane.showMessageDialog(Gui.mainFrame,
+                    "None of the selected runs have enough disk space:\n\n" + details,
+                    "Not Enough Disk Space", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        Object[] options = { "Start Anyway", "Cancel" };
+        int choice = JOptionPane.showOptionDialog(Gui.mainFrame,
+                skipped + " of " + totalRuns + " runs don't have enough disk space and will be skipped:\n\n"
+                        + details,
+                "Not Enough Disk Space", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
+                null, options, options[1]);
+        return choice == 0;
+    }
+
+    private static final String BATCH_SPACE_ADVICE = """
+
+            Free up space, deselect these profiles, or use the Flash Drive or
+            Portable SSD suite. Sizes include a 10% safety margin.""";
+
+    /** One block per drive: available space, the runs that won't fit, locked data. */
+    static String batchSpaceDetails(List<DriveChecker.SpaceShortfall> shortfalls) {
+        StringBuilder sb = new StringBuilder();
+        for (DriveChecker.SpaceShortfall s : shortfalls) {
+            sb.append(s.location().getAbsolutePath())
+              .append("  (").append(formatBytes(s.availableBytes())).append(" available)\n");
+            for (DriveChecker.ProfileNeed need : s.profiles()) {
+                sb.append("    ").append(need.profile().getName())
+                  .append(" needs ").append(formatBytes(need.requiredBytes())).append('\n');
+            }
+            if (s.lockedBytes() > 0) {
+                sb.append("    Restarting JDiskMark frees ").append(formatBytes(s.lockedBytes()))
+                  .append(" of locked Direct I/O test data\n");
+            }
+        }
+        return sb.toString();
     }
 
     /**
