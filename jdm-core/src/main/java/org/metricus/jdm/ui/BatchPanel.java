@@ -680,6 +680,15 @@ public class BatchPanel extends JPanel {
             }
         }
 
+        // Warn up front about runs that won't fit, instead of skipping them mid-batch (#300)
+        boolean keepDirect = lockChoice == BenchmarkRunner.DirectLockChoice.KEEP;
+        List<DriveChecker.SpaceShortfall> shortfalls = DriveChecker.checkBatchSpace(
+                selectedDrives, selectedProfiles,
+                drive -> keepDirect && directLockFileSystem(drive) != null);
+        if (!DriveCheckDialogs.confirmBatchSpace(shortfalls, batchConfig.totalRuns())) {
+            return;
+        }
+
         statusListModel.clear();
         // Profile-first order to match BatchWorker execution
         for (BenchmarkProfile profile : selectedProfiles) {
@@ -779,20 +788,23 @@ public class BatchPanel extends JPanel {
      */
     private static List<String> directLockDrives(List<File> drives, List<BenchmarkProfile> profiles) {
         List<String> result = new ArrayList<>();
-        if (!App.isWindows()) return result;
-        boolean anyDirect = profiles.stream().anyMatch(p ->
-                p.isDirectEnable() && p.getIoEngine() == App.IoEngine.MODERN);
-        if (!anyDirect) return result;
+        if (!profiles.stream().anyMatch(DriveChecker::usesDirectIo)) return result;
         for (File drive : drives) {
-            String fs = BenchmarkRunner.fileSystemType(drive.toPath());
-            if (fs == null) continue;
-            switch (fs.toLowerCase(java.util.Locale.ROOT)) {
-                case "fat", "fat12", "fat16", "fat32", "exfat" ->
-                        result.add(drive.getAbsolutePath() + " (" + fs + ")");
-                default -> { }
-            }
+            String fs = directLockFileSystem(drive);
+            if (fs != null) result.add(drive.getAbsolutePath() + " (" + fs + ")");
         }
         return result;
+    }
+
+    /** File system of a drive where Java keeps Direct I/O files locked (#268), else null. */
+    private static String directLockFileSystem(File drive) {
+        if (!App.isWindows()) return null;
+        String fs = BenchmarkRunner.fileSystemType(drive.toPath());
+        if (fs == null) return null;
+        return switch (fs.toLowerCase(java.util.Locale.ROOT)) {
+            case "fat", "fat12", "fat16", "fat32", "exfat" -> fs;
+            default -> null;
+        };
     }
 
     private void showResults(BatchResult result) {

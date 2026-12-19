@@ -580,6 +580,53 @@ USB drives report VENDOR and MODEL as separate `lsblk` columns (e.g. VENDOR=`Lex
 
 With Direct IO enabled and per-sample file creation (the default benchmark pattern), write throughput on vfat is significantly lower than raw device capability. Each new file requires synchronous FAT table metadata updates that bypass the OS write cache. Verified with `dd oflag=direct` writing to a single file at 47 MB/s versus the benchmark pattern at ~0.5 MB/s.
 
+### 3.6 Small Drives: Space, File Size and Practical Guidance (#300)
+
+Test data per profile (samples × blocks × block size, from `DriveChecker.dataBytes`):
+
+| Profile | Data | Single file |
+|---|---|---|
+| Quick Test | ~1.6 GB | yes |
+| Max Throughput | ~25.6 GB | yes |
+| Random 4K (T32) | ~100 MB | multi |
+| Random 4K (T1) | ~37.5 MB | yes |
+| Max Write Stress (T4) | ~64 GB | multi |
+| Media Playback | ~20 GB | yes |
+| Video Exporting | ~64 GB | yes |
+| Photo Library | ~1 GB | multi |
+
+**Free space.** Every check adds a 10% safety margin (at least 10 MB,
+`DriveChecker.withMargin`) and counts old test data in `jdm-data` that the run
+deletes first as available; test data Java keeps locked (#268) does not count.
+
+- *Single benchmark:* `DriveChecker.checkDiskSpace` runs before the benchmark
+  and stops it with a dialog when the data won't fit.
+- *Batch:* `DriveChecker.checkBatchSpace` runs when **Start Batch** is pressed,
+  after the Direct I/O lock question, and lists per drive the profiles that
+  won't fit. *Start Anyway* runs the batch and those runs are skipped;
+  *Cancel* goes back. When no run fits, the batch doesn't start. Each batch run
+  deletes the previous run's data first, so a run needs room for its own data
+  only; on Windows FAT32/exFAT with Direct I/O kept, the data stays locked and
+  piles up run after run, which the check accounts for. The per-run check in
+  `BatchWorker` stays as a safety net for space that changes mid-batch.
+
+**FAT32 4 GB file limit.** Single-file data larger than 4 GiB − 1 is split into
+several files (#253, see
+[§4.4 File System Maximum File Size](#file-system-maximum-file-size)), so Max
+Throughput, Media Playback and Video Exporting run on FAT32 as long as the
+space is there. Only a single sample larger than the limit is refused
+(`DriveChecker.checkMaxFileSize`); no built-in profile comes close.
+
+**Guidance for USB drives.**
+- Plug into a USB 3.x port directly, not through a hub; a USB 2.0 port or hub
+  caps throughput at about 40 MB/s.
+- Sustained writes drop sharply once the drive's write cache fills; short
+  profiles mostly measure the cache.
+- An NVMe or SATA SSD in a USB enclosure behaves like an SSD; thumb drives and
+  SD cards do not, and are much slower at random I/O.
+- Heavy write profiles (Max Write Stress, Video Exporting) take hours on cheap
+  flash and wear it; prefer the **Flash Drive** or **Portable SSD** suite (#323).
+
 ---
 
 ## 4. Buffered IO Accuracy (Direct IO Off)
@@ -646,7 +693,7 @@ Both modes need `numSamples × numBlocks × blockSize` of free space (`DriveChec
 FAT12/16/32 limit a file to 4 GiB − 1 bytes (`DriveChecker.maxFileBytes()`, matched on `FileStore.type()`: `FAT32`/`FAT` on Windows, `vfat`/`msdos` on Linux, `msdos` on macOS). exFAT, NTFS, ext4, APFS etc. are treated as unlimited. Profiles such as Max Throughput (25.6 GB), Video Exporting and Media Playback use Multi-File off and exceed it ([#253](https://github.com/JDiskMark/jdm-java/issues/253)):
 
 - **Multi-File off:** when the single-file data would exceed the limit, `BenchmarkRunner.planSingleFileSplit()` splits it into `testdata.jdm`, `testdata.part1.jdm`, `testdata.part2.jdm`, … each holding `samplesPerFile = floor(limit / regionSize)` whole sample regions (Max Throughput: 15 samples per 3.75 GiB file, 7 files). An event names the file system and the split. Sample *N* uses file `(N − firstSample) / samplesPerFile` at region `(N − firstSample) % samplesPerFile`. The profile, its settings and the Multi-File badge are unchanged, so results stay comparable across drives.
-- **One sample larger than the limit** (custom `numBlocks × blockSize` ≥ 4 GiB) can't be split; `DriveChecker.checkMaxFileSize()` rejects the run before it starts (batch: the drive is skipped with the reason, without a dialog; the disk space check behaves the same).
+- **One sample larger than the limit** (custom `numBlocks × blockSize` ≥ 4 GiB) can't be split; `DriveChecker.checkMaxFileSize()` rejects the run before it starts (batch: the drive is skipped with the reason, without a dialog). For disk space a batch also warns up front, before it starts; see [§3.6](#36-small-drives-space-file-size-and-practical-guidance-300).
 
 #### Failed Samples
 
