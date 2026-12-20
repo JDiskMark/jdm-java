@@ -293,12 +293,17 @@ public class DriveChecker {
             File location = resolveLocationForRoot(drive);
             if (location == null) location = drive;
             if (!location.isDirectory()) continue; // the run itself reports a missing drive
-            long available = availableBytes(location, true);
-            List<ProfileNeed> misfits = profilesThatDoNotFit(profiles, available,
-                    keepsLockedData.test(drive));
-            if (!misfits.isEmpty()) {
+            boolean keepsLocked = keepsLockedData.test(drive);
+            long available = location.getUsableSpace();
+            List<ProfileNeed> runsThatDoNotFit = profilesThatDoNotFit(profiles, available, keepsLocked);
+            if (!runsThatDoNotFit.isEmpty()) {
+                // only walk the old test data (slow on USB drives) when free space alone is short
+                available += reclaimableBytes(location, true);
+                runsThatDoNotFit = profilesThatDoNotFit(profiles, available, keepsLocked);
+            }
+            if (!runsThatDoNotFit.isEmpty()) {
                 shortfalls.add(new SpaceShortfall(drive, location, available,
-                        LockedTestData.lockedBytes(location), misfits));
+                        LockedTestData.lockedBytes(location), runsThatDoNotFit));
             }
         }
         return shortfalls;
@@ -311,17 +316,17 @@ public class DriveChecker {
      */
     static List<ProfileNeed> profilesThatDoNotFit(List<BenchmarkProfile> profiles,
             long availableBytes, boolean keepsLockedData) {
-        List<ProfileNeed> misfits = new ArrayList<>();
+        List<ProfileNeed> runsThatDoNotFit = new ArrayList<>();
         long held = 0;
         for (BenchmarkProfile profile : profiles) {
             long required = withMargin(dataBytes(profile)) + held;
             if (required > availableBytes) {
-                misfits.add(new ProfileNeed(profile, required));
+                runsThatDoNotFit.add(new ProfileNeed(profile, required));
             } else if (keepsLockedData && usesDirectIo(profile)) {
                 held += dataBytes(profile);
             }
         }
-        return misfits;
+        return runsThatDoNotFit;
     }
 
     /** FAT12/16/32 limit a file to 4 GiB - 1 bytes. */

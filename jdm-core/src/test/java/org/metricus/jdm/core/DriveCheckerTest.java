@@ -38,12 +38,12 @@ class DriveCheckerTest {
         List<BenchmarkProfile> profiles = List.of(BenchmarkProfile.QUICK_TEST,
                 BenchmarkProfile.MAX_THROUGHPUT, BenchmarkProfile.LOW_LOAD_RANDOM_T1);
 
-        List<DriveChecker.ProfileNeed> misfits =
+        List<DriveChecker.ProfileNeed> runsThatDoNotFit =
                 DriveChecker.profilesThatDoNotFit(profiles, 4 * GB, false);
 
-        assertEquals(1, misfits.size());
-        assertEquals(BenchmarkProfile.MAX_THROUGHPUT, misfits.get(0).profile());
-        assertEquals(DriveChecker.withMargin(25600 * MB), misfits.get(0).requiredBytes());
+        assertEquals(1, runsThatDoNotFit.size());
+        assertEquals(BenchmarkProfile.MAX_THROUGHPUT, runsThatDoNotFit.get(0).profile());
+        assertEquals(DriveChecker.withMargin(25600 * MB), runsThatDoNotFit.get(0).requiredBytes());
     }
 
     @Test
@@ -61,10 +61,10 @@ class DriveCheckerTest {
 
         assertTrue(DriveChecker.profilesThatDoNotFit(profiles, available, false).isEmpty());
 
-        List<DriveChecker.ProfileNeed> misfits =
+        List<DriveChecker.ProfileNeed> runsThatDoNotFit =
                 DriveChecker.profilesThatDoNotFit(profiles, available, true);
-        assertEquals(1, misfits.size());
-        assertEquals(DriveChecker.withMargin(1600 * MB) + 1600 * MB, misfits.get(0).requiredBytes());
+        assertEquals(1, runsThatDoNotFit.size());
+        assertEquals(DriveChecker.withMargin(1600 * MB) + 1600 * MB, runsThatDoNotFit.get(0).requiredBytes());
     }
 
     @Test
@@ -73,11 +73,11 @@ class DriveCheckerTest {
         List<BenchmarkProfile> profiles = List.of(BenchmarkProfile.QUICK_TEST,
                 BenchmarkProfile.MAX_THROUGHPUT, BenchmarkProfile.PHOTO_LIBRARY);
 
-        List<DriveChecker.ProfileNeed> misfits =
+        List<DriveChecker.ProfileNeed> runsThatDoNotFit =
                 DriveChecker.profilesThatDoNotFit(profiles, 3 * GB, true);
 
         assertEquals(List.of(BenchmarkProfile.MAX_THROUGHPUT),
-                misfits.stream().map(DriveChecker.ProfileNeed::profile).toList());
+                runsThatDoNotFit.stream().map(DriveChecker.ProfileNeed::profile).toList());
     }
 
     @Test

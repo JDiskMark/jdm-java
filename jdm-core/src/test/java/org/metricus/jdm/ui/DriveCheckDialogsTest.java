@@ -8,6 +8,7 @@ import org.metricus.jdm.core.DriveChecker;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.metricus.jdm.core.DriveChecker.formatBytes;
 
 /** Text of the batch space warning (#300). Headless-safe, shows no dialog. */
 class DriveCheckDialogsTest {
@@ -21,9 +22,10 @@ class DriveCheckDialogsTest {
 
         String text = DriveCheckDialogs.batchSpaceDetails(List.of(shortfall));
 
-        assertTrue(text.contains(drive.getAbsolutePath() + "  (14.0 GB available)"), text);
-        assertTrue(text.contains("Max Throughput needs 28.0 GB"), text);
-        assertTrue(text.contains("Restarting JDiskMark frees 2.0 GB"), text);
+        // formatBytes follows the default locale (14,0 GB in German), so build the expected text with it
+        assertTrue(text.contains(drive.getAbsolutePath() + "  (" + formatBytes(14 * App.GIGABYTE) + " available)"), text);
+        assertTrue(text.contains("Max Throughput needs " + formatBytes(28 * App.GIGABYTE)), text);
+        assertTrue(text.contains("Restarting JDiskMark frees " + formatBytes(2 * App.GIGABYTE)), text);
     }
 
     @Test
