@@ -17,7 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PROPOSED: #298 include batch id with benchmarks
 - #303 on-demand portal upload of past benchmarks and batches (right-click or Action menu), sync status stored in db and shown per benchmark and batch, benchmarks table hand-coded
 - #323 replace Portable suite with Flash Drive and Portable SSD suites
-- PROPOSED: #300 free space check for small drives
+- #300 warn before a batch starts when selected runs won't fit on a drive, count old test data the run deletes as free space, USB drive guidance in docs
 - PROPOSED: #43 support for notes on benchmark and batch runs
 - PROPOSED: #304 per-sample IOPS
 

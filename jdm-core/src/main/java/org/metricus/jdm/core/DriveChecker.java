@@ -5,12 +5,16 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.metricus.jdm.App;
 import org.metricus.jdm.core.BenchmarkRunner;
+import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.util.LockedTestData;
 
 /**
@@ -161,41 +165,41 @@ public class DriveChecker {
 
     /**
      * Checks whether the target location has enough usable disk space for the
-     * configured benchmark.  Applies a 10% safety margin (minimum 10 MB) to
-     * account for filesystem metadata, journaling, and rounding.
+     * configured benchmark, including a safety margin ({@link #withMargin}).
+     * Old test data the run deletes first counts as available.
      *
      * @param locationDir the benchmark target directory
      * @return the check result; {@code requiredBytes} includes the margin
      */
     public static Result checkDiskSpace(File locationDir) {
         // single-file holds one region per sample, so both modes need the full size
-        long requiredBytes = (long) App.blockSizeKb * App.numOfBlocks * App.numOfSamples * App.KILOBYTE;
-
-        long margin = Math.max((long) (requiredBytes * (SPACE_MARGIN - 1.0)),
-                               MIN_MARGIN_BYTES);
-        long requiredWithMargin = requiredBytes + margin;
+        long requiredWithMargin = withMargin(dataBytes(App.blockSizeKb, App.numOfBlocks, App.numOfSamples));
 
         long usableSpace = locationDir.getUsableSpace();
-
         if (usableSpace >= requiredWithMargin) {
+            return Result.OK;
+        }
+        // only walk the old test data when free space alone is not enough
+        long availableBytes = usableSpace + reclaimableBytes(locationDir, App.autoRemoveData);
+        if (availableBytes >= requiredWithMargin) {
             return Result.OK;
         }
 
         // Space held by Direct I/O test data Java keeps locked until exit (#268)
         long held = LockedTestData.lockedBytes(locationDir);
-        if (held > 0 && usableSpace + held >= requiredWithMargin) {
+        if (held > 0 && availableBytes + held >= requiredWithMargin) {
             String msg = String.format(
                     "Not enough disk space to run benchmark.%n"
                   + "Required : %s (+ 10%% margin)%n"
                   + "Available: %s on %s%n"
                   + "Locked   : %s of earlier Direct I/O test data, freed when JDiskMark restarts",
                     formatBytes(requiredWithMargin),
-                    formatBytes(usableSpace),
+                    formatBytes(availableBytes),
                     locationDir.getAbsolutePath(),
                     LockedTestData.describe(locationDir));
             App.err(msg);
             return new Result(Problem.SPACE_HELD_BY_LOCKED_DATA, msg, locationDir,
-                    requiredWithMargin, usableSpace);
+                    requiredWithMargin, availableBytes);
         }
 
         String msg = String.format(
@@ -203,12 +207,126 @@ public class DriveChecker {
               + "Required : %s (+ 10%% margin)%n"
               + "Available: %s on %s",
                 formatBytes(requiredWithMargin),
-                formatBytes(usableSpace),
+                formatBytes(availableBytes),
                 locationDir.getAbsolutePath());
 
         App.err(msg);
         return new Result(Problem.INSUFFICIENT_SPACE, msg, locationDir,
-                requiredWithMargin, usableSpace);
+                requiredWithMargin, availableBytes);
+    }
+
+    // ---------------------------------------------------------------------
+    // Space estimates, shared by the single-run and batch checks (#207, #300)
+    // ---------------------------------------------------------------------
+
+    /** Bytes of test data a run writes: samples x blocks x block size. */
+    public static long dataBytes(long blockSizeKb, long numBlocks, long numSamples) {
+        return blockSizeKb * numBlocks * numSamples * App.KILOBYTE;
+    }
+
+    /** Bytes of test data a run of {@code profile} writes. */
+    public static long dataBytes(BenchmarkProfile profile) {
+        return dataBytes(profile.getBlockSizeKb(), profile.getNumBlocks(), profile.getNumSamples());
+    }
+
+    /**
+     * {@code dataBytes} plus a 10% safety margin (at least 10 MB) for file
+     * system metadata, journaling and rounding.
+     */
+    public static long withMargin(long dataBytes) {
+        return dataBytes + Math.max((long) (dataBytes * (SPACE_MARGIN - 1.0)), MIN_MARGIN_BYTES);
+    }
+
+    /**
+     * Space a run at {@code location} can use: free space plus the old test
+     * data in {@code jdm-data} the run deletes before it starts.
+     *
+     * @param deletesOldData whether the run deletes the old test data first
+     */
+    public static long availableBytes(File location, boolean deletesOldData) {
+        return location.getUsableSpace() + reclaimableBytes(location, deletesOldData);
+    }
+
+    /**
+     * Old test data a run deletes first. While earlier Direct I/O test data is
+     * locked (#268) the run uses a fresh folder and deletes nothing.
+     */
+    static long reclaimableBytes(File location, boolean deletesOldData) {
+        if (!deletesOldData || LockedTestData.hasLocked(location)) return 0;
+        return LockedTestData.sizeOf(new File(location, App.DATADIRNAME));
+    }
+
+    /**
+     * True when {@code profile} writes with Direct I/O through the modern
+     * engine, which Java can leave locked on Windows FAT32/exFAT (#257, #268).
+     */
+    public static boolean usesDirectIo(BenchmarkProfile profile) {
+        return profile.isDirectEnable() && profile.getIoEngine() == App.IoEngine.MODERN;
+    }
+
+    /** A selected profile that won't fit on a drive, and the space its run needs. */
+    public record ProfileNeed(BenchmarkProfile profile, long requiredBytes) {}
+
+    /**
+     * A drive where some selected profiles won't fit; the batch skips those runs.
+     * {@code lockedBytes} is earlier Direct I/O test data freed by a restart.
+     */
+    public record SpaceShortfall(File drive, File location, long availableBytes,
+            long lockedBytes, List<ProfileNeed> profiles) {}
+
+    /**
+     * Checks, before a batch starts, which runs won't have enough space (#300).
+     * A batch run deletes the previous run's test data first, so each run needs
+     * room for its own data only, except where Java keeps Direct I/O test data
+     * locked until exit and it piles up run after run.
+     *
+     * @param drives          the selected drives (mount points)
+     * @param profiles        the selected profiles, in run order
+     * @param keepsLockedData whether a drive keeps Direct I/O test data locked
+     *                        during this batch (Windows FAT32/exFAT, Direct I/O kept)
+     * @return the drives with runs that won't fit; empty when everything fits
+     */
+    public static List<SpaceShortfall> checkBatchSpace(List<File> drives,
+            List<BenchmarkProfile> profiles, Predicate<File> keepsLockedData) {
+        List<SpaceShortfall> shortfalls = new ArrayList<>();
+        for (File drive : drives) {
+            File location = resolveLocationForRoot(drive);
+            if (location == null) location = drive;
+            if (!location.isDirectory()) continue; // the run itself reports a missing drive
+            boolean keepsLocked = keepsLockedData.test(drive);
+            long available = location.getUsableSpace();
+            List<ProfileNeed> runsThatDoNotFit = profilesThatDoNotFit(profiles, available, keepsLocked);
+            if (!runsThatDoNotFit.isEmpty()) {
+                // only walk the old test data (slow on USB drives) when free space alone is short
+                available += reclaimableBytes(location, true);
+                runsThatDoNotFit = profilesThatDoNotFit(profiles, available, keepsLocked);
+            }
+            if (!runsThatDoNotFit.isEmpty()) {
+                shortfalls.add(new SpaceShortfall(drive, location, available,
+                        LockedTestData.lockedBytes(location), runsThatDoNotFit));
+            }
+        }
+        return shortfalls;
+    }
+
+    /**
+     * The profiles that won't fit in {@code availableBytes}, run in order. A
+     * skipped run writes nothing; with {@code keepsLockedData}, each Direct I/O
+     * run that does fit leaves its data behind for the runs after it.
+     */
+    static List<ProfileNeed> profilesThatDoNotFit(List<BenchmarkProfile> profiles,
+            long availableBytes, boolean keepsLockedData) {
+        List<ProfileNeed> runsThatDoNotFit = new ArrayList<>();
+        long held = 0;
+        for (BenchmarkProfile profile : profiles) {
+            long required = withMargin(dataBytes(profile)) + held;
+            if (required > availableBytes) {
+                runsThatDoNotFit.add(new ProfileNeed(profile, required));
+            } else if (keepsLockedData && usesDirectIo(profile)) {
+                held += dataBytes(profile);
+            }
+        }
+        return runsThatDoNotFit;
     }
 
     /** FAT12/16/32 limit a file to 4 GiB - 1 bytes. */
@@ -237,7 +355,7 @@ public class DriveChecker {
      *         {@code availableBytes} the file system's maximum file size
      */
     public static Result checkMaxFileSize(File locationDir) {
-        long sampleBytes = (long) App.blockSizeKb * App.numOfBlocks * App.KILOBYTE;
+        long sampleBytes = dataBytes(App.blockSizeKb, App.numOfBlocks, 1);
         String fsType = BenchmarkRunner.fileSystemType(locationDir.toPath());
         long maxBytes = maxFileBytes(fsType);
         if (sampleBytes <= maxBytes) {

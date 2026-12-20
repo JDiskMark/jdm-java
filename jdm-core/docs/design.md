@@ -189,6 +189,10 @@ later uploads of a reloaded run carry no SMART data (deferred).
 Dialogs stay out of `core` and `util`. Non-UI classes return a result and the
 caller in `ui` shows the dialog through a static `*Dialogs` helper:
 `DriveChecker` returns `DriveChecker.Result`, shown by `DriveCheckDialogs`;
+`DriveChecker.checkBatchSpace` returns the runs that won't fit before a batch
+starts, and `DriveCheckDialogs.confirmBatchSpace` asks whether to start anyway
+(#300; space math in `dataBytes`/`withMargin`/`availableBytes`, shared with the
+single-run `checkDiskSpace`);
 `DriveChecker.probeAccess` decides read/write access by listing the folder and
 creating a temporary folder with a file in it, then deleting both, because
 `File.canWrite()` ignores Windows ACLs (a folder, not a file, because roots such
