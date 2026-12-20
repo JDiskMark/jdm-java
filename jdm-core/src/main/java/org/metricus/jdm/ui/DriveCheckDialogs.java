@@ -3,7 +3,11 @@ package org.metricus.jdm.ui;
 import java.io.File;
 import java.util.List;
 import java.util.stream.Collectors;
+import javax.swing.BorderFactory;
 import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.UIManager;
 
 import org.metricus.jdm.App;
 import org.metricus.jdm.core.DriveChecker;
@@ -63,26 +67,45 @@ public final class DriveCheckDialogs {
                                 .collect(Collectors.joining(", ")) + ")")
                         .collect(Collectors.joining("; ")));
 
-        String details = batchSpaceDetails(shortfalls) + BATCH_SPACE_ADVICE;
+        String details = batchSpaceDetails(shortfalls);
         if (skipped >= totalRuns) {
             JOptionPane.showMessageDialog(Gui.mainFrame,
-                    "None of the selected runs have enough disk space:\n\n" + details,
+                    batchSpaceMessage("None of the selected runs have enough disk space:", details),
                     "Not Enough Disk Space", JOptionPane.WARNING_MESSAGE);
             return false;
         }
         Object[] options = { "Start Anyway", "Cancel" };
         int choice = JOptionPane.showOptionDialog(Gui.mainFrame,
-                skipped + " of " + totalRuns + " runs don't have enough disk space and will be skipped:\n\n"
-                        + details,
+                batchSpaceMessage(skipped + " of " + totalRuns
+                        + " runs don't have enough disk space and will be skipped:", details),
                 "Not Enough Disk Space", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
                 null, options, options[1]);
         return choice == 0;
     }
 
     private static final String BATCH_SPACE_ADVICE = """
-
             Free up space, deselect these profiles, or use the Flash Drive or
             Portable SSD suite. Sizes include a 10% safety margin.""";
+
+    // longer lists scroll, so the dialog and its buttons stay on screen
+    private static final int MAX_DETAIL_ROWS = 15;
+
+    /** Dialog content: a heading, the per-drive details, then the advice. */
+    private static Object[] batchSpaceMessage(String heading, String details) {
+        JTextArea text = new JTextArea(details.stripTrailing());
+        text.setEditable(false);
+        text.setOpaque(false);
+        text.setFont(UIManager.getFont("Label.font"));
+        int rows = (int) details.lines().count();
+        text.setRows(Math.min(rows, MAX_DETAIL_ROWS));
+        JScrollPane scroll = new JScrollPane(text);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        if (rows <= MAX_DETAIL_ROWS) {
+            scroll.setBorder(BorderFactory.createEmptyBorder());
+        }
+        return new Object[] { heading, scroll, BATCH_SPACE_ADVICE };
+    }
 
     /** One block per drive: available space, the runs that won't fit, locked data. */
     static String batchSpaceDetails(List<DriveChecker.SpaceShortfall> shortfalls) {

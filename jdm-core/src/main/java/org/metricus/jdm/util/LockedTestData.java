@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -143,7 +144,8 @@ public final class LockedTestData {
     public static long sizeOf(File dir) {
         if (dir == null || !dir.exists()) return 0;
         try (Stream<Path> files = Files.walk(dir.toPath())) {
-            return files.filter(Files::isRegularFile).mapToLong(p -> {
+            // symbolic links are skipped: deleting a link doesn't free its target's space
+            return files.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)).mapToLong(p -> {
                 try {
                     return Files.size(p);
                 } catch (IOException e) {
