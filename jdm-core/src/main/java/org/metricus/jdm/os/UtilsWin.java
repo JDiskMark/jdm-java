@@ -364,6 +364,55 @@ public final class UtilsWin {
         };
     }
 
+    /**
+     * Returns the negotiated PCIe link of the NVMe drive behind a drive letter
+     * (e.g. {@code "PCIe 4.0 x4"}, #331). Walks up from the disk to its NVMe
+     * controller, the first parent device that reports
+     * {@code DEVPKEY_PciDevice_CurrentLinkSpeed} and {@code _CurrentLinkWidth}.
+     *
+     * @param driveLetter single drive letter (e.g. "C")
+     * @return PCIe link, or {@code null} when unavailable
+     */
+    public static String getNvmeLinkVersion(String driveLetter) {
+        String letter = normalizeDriveLetter(driveLetter);
+        if (letter == null) return null;
+        String script = """
+                $n = (Get-Partition -DriveLetter %s -ErrorAction SilentlyContinue).DiskNumber
+                if ($null -eq $n) { return }
+                $id = (Get-CimInstance Win32_DiskDrive | Where-Object Index -eq $n).PNPDeviceID
+                for ($i = 0; $i -lt 4 -and $id; $i++) {
+                    $p = Get-PnpDeviceProperty -InstanceId $id -KeyName DEVPKEY_PciDevice_CurrentLinkSpeed, DEVPKEY_PciDevice_CurrentLinkWidth, DEVPKEY_Device_Parent -ErrorAction SilentlyContinue
+                    $s = ($p | Where-Object KeyName -eq 'DEVPKEY_PciDevice_CurrentLinkSpeed').Data
+                    $w = ($p | Where-Object KeyName -eq 'DEVPKEY_PciDevice_CurrentLinkWidth').Data
+                    if ($s -and $w) { "$s $w"; return }
+                    $id = ($p | Where-Object KeyName -eq 'DEVPKEY_Device_Parent').Data
+                }
+                """.formatted(letter);
+        for (String line : runPowerShellLines(script, "NVMe link lookup for drive " + letter)) {
+            String version = parsePciLinkLine(line);
+            if (version != null) {
+                return version;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Parses {@code "<speed> <width>"} from {@link #getNvmeLinkVersion}. Windows
+     * reports the link speed as the PCIe generation (1 = 2.5 GT/s ... 5 = 32 GT/s).
+     * Other lines, such as PowerShell error text, give {@code null}.
+     */
+    static String parsePciLinkLine(String line) {
+        if (line == null) return null;
+        String[] parts = line.trim().split("\\s+");
+        if (parts.length != 2) return null;
+        try {
+            return LinkVersion.pcie(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     private static String normalizeDriveLetter(String driveLetter) {
         if (driveLetter == null) return null;
         String trimmed = driveLetter.trim().toUpperCase(Locale.ROOT);

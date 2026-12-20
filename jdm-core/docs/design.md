@@ -84,7 +84,24 @@ the Derby schema.
 Already in `org.metricus.jdm.cli`: Cli, RunBenchmarkCommand, VersionProvider,
 BenchmarkCallable (CLI progress-bar wrapper around BenchmarkRunner).
 
-Already in `org.metricus.jdm.os`: SleepInhibitor, UtilOs, UtilsLinux, UtilsMac, UtilsWin.
+Already in `org.metricus.jdm.os`: LinkVersion, SleepInhibitor, UtilOs, UtilsLinux, UtilsMac, UtilsWin.
+
+`driveInfo.driveInterfaceVersion` holds the negotiated link (#331): the USB
+version for USB drives (e.g. `3.2 Gen 2`), the PCIe link for NVMe (`PCIe 4.0 x4`)
+and the SATA link for SATA (`SATA 6Gb/s`). `Util.getInterfaceVersion` picks the
+lookup by interface and never throws; other interfaces and failures give `null`.
+The OS code only reads raw values and `LinkVersion` formats and validates them
+against the portal's `isValidInterface` pattern, so command error text can't be
+sent:
+
+| OS | NVMe | SATA |
+|---|---|---|
+| Linux | `current_link_speed` / `current_link_width` of the first sysfs ancestor (the PCI device) of `/sys/block/<dev>` | `/sys/class/ata_link/link<N>/sata_spd`, `N` from `ata<N>` in the device's sysfs path |
+| macOS | `system_profiler -json SPNVMeDataType` (`spnvme_linkspeed`, `spnvme_linkwidth`) | `system_profiler -json SPSerialATADataType` (`spsata_negotiatedlinkspeed`, on the controller) |
+| Windows | `DEVPKEY_PciDevice_CurrentLinkSpeed` / `_CurrentLinkWidth` of the first parent PnP device of the disk; the speed is the generation (4 = 16 GT/s) | not detected (`null`); would need ATA IDENTIFY pass-through or smartctl |
+
+`BenchmarkRunner` looks the version up in parallel with the drive model, since
+both may run an external command.
 
 `SleepInhibitor` (#291) holds an OS sleep/idle inhibitor for the duration of
 `BenchmarkRunner.execute()`, toggled by `App.preventSleep` (Advanced Options,

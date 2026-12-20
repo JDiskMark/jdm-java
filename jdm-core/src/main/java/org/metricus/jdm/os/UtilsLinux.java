@@ -135,6 +135,13 @@ public final class UtilsLinux {
      * the nearest ancestor directory representing the USB device (containing {@code idVendor}).
      */
     private static Path findUsbSysfsDir(Path path) {
+        String devName = blockDeviceName(path);
+        if (devName == null) return null;
+        return findSysfsAncestor(devName, dir -> Files.isRegularFile(dir.resolve("idVendor")));
+    }
+
+    /** Whole-disk block device name (e.g. {@code nvme0n1}, {@code sda}) for a path, or {@code null}. */
+    private static String blockDeviceName(Path path) {
         String partition = getPartitionFromFilePath(path);
         if (partition == null || partition.isBlank()) return null;
 
@@ -145,20 +152,75 @@ public final class UtilsLinux {
         String devName = disks.isEmpty()
                 ? partition.replace("/dev/", "")
                 : disks.getFirst().trim();
-        if (devName.isEmpty() || devName.contains("/")) return null;
+        return devName.isEmpty() || devName.contains("/") ? null : devName;
+    }
 
+    /**
+     * The nearest directory at or above {@code /sys/block/<devName>} (resolved
+     * to its real path) that satisfies {@code match}, or {@code null}.
+     */
+    private static Path findSysfsAncestor(String devName, java.util.function.Predicate<Path> match) {
         try {
             Path sysPath = Path.of("/sys/block", devName);
             if (!Files.exists(sysPath)) return null;
             Path current = sysPath.toRealPath();
             while (current != null && current.getNameCount() > 0) {
-                if (Files.isRegularFile(current.resolve("idVendor"))) {
+                if (match.test(current)) {
                     return current;
                 }
                 current = current.getParent();
             }
         } catch (IOException | RuntimeException e) {
-            LOGGER.log(Level.WARNING, "USB sysfs lookup failed for " + devName, e);
+            LOGGER.log(Level.WARNING, "sysfs lookup failed for " + devName, e);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the negotiated PCIe link of an NVMe drive (e.g. {@code "PCIe 4.0 x4"},
+     * #331) from {@code current_link_speed} and {@code current_link_width} of its
+     * PCI device, the first sysfs ancestor of the block device that has them.
+     */
+    public static String getNvmeLinkVersion(Path path) {
+        String devName = blockDeviceName(path);
+        if (devName == null) return null;
+        Path pciDir = findSysfsAncestor(devName,
+                dir -> Files.isRegularFile(dir.resolve("current_link_speed"))
+                        && Files.isRegularFile(dir.resolve("current_link_width")));
+        if (pciDir == null) return null;
+        return LinkVersion.pcie(readFirstLine(pciDir.resolve("current_link_speed")),
+                readFirstLine(pciDir.resolve("current_link_width")));
+    }
+
+    /**
+     * Returns the negotiated SATA link of a drive (e.g. {@code "SATA 6Gb/s"}, #331)
+     * from {@code /sys/class/ata_link/link<N>/sata_spd}, where {@code ata<N>} is
+     * the ATA port in the block device's sysfs path.
+     */
+    public static String getSataLinkVersion(Path path) {
+        String devName = blockDeviceName(path);
+        if (devName == null) return null;
+        try {
+            Path sysPath = Path.of("/sys/block", devName);
+            if (!Files.exists(sysPath)) return null;
+            Integer port = ataPortOf(sysPath.toRealPath().toString());
+            if (port == null) return null;
+            return LinkVersion.sata(readFirstLine(Path.of("/sys/class/ata_link", "link" + port, "sata_spd")));
+        } catch (IOException | RuntimeException e) {
+            LOGGER.log(Level.WARNING, "SATA link lookup failed for " + devName, e);
+            return null;
+        }
+    }
+
+    /**
+     * The ATA port number in a block device's sysfs path, e.g. 3 for
+     * {@code /sys/devices/pci0000:00/0000:00:17.0/ata3/host2/.../block/sda}.
+     */
+    static Integer ataPortOf(String realSysPath) {
+        for (String name : realSysPath.split("/")) {
+            if (name.matches("ata\\d+")) {
+                return Integer.valueOf(name.substring(3));
+            }
         }
         return null;
     }
