@@ -232,11 +232,7 @@ public final class UtilsMac {
             }
 
             if (protocol != null) {
-                // Normalise common macOS protocol values
-                if (protocol.contains("PCI-Express") || protocol.contains("PCI")) {
-                    return "NVMe";
-                }
-                return protocol;
+                return busName(protocol);
             }
         } catch (IOException e) {
             LOGGER.log(Level.WARNING, "Could not detect drive interface on macOS", e);
@@ -485,10 +481,20 @@ public final class UtilsMac {
         if (wholeDisk == null) return null;
         for (String line : runDiskutilInfo("/dev/" + wholeDisk)) {
             if (line.contains("Protocol:")) {
-                return line.split("Protocol:")[1].trim();
+                return busName(line.split("Protocol:")[1].trim());
             }
         }
         return null;
+    }
+
+    /**
+     * Maps a {@code diskutil} protocol to the bus name Windows reports
+     * ({@code PCI-Express} → {@code NVMe}); used for both the uploaded interface
+     * and the drive UI, so they always match. Other values ({@code SATA},
+     * {@code USB}, {@code Apple Fabric}) are kept as reported.
+     */
+    static String busName(String protocol) {
+        return protocol.contains("PCI") ? "NVMe" : protocol;
     }
 
     /**

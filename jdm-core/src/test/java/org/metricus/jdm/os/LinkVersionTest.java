@@ -57,6 +57,20 @@ class LinkVersionTest {
     // --- per-OS parsers ---------------------------------------------------
 
     @Test
+    void busNames_followWindowsReporting() {
+        // Windows Get-PhysicalDisk BusType is the baseline: NVMe, SATA, USB
+        assertEquals("NVMe", UtilsLinux.busName("NVME"));
+        assertEquals("NVMe", UtilsLinux.busName("nvme"));
+        assertEquals("SATA", UtilsLinux.busName("sata"));
+        assertEquals("USB", UtilsLinux.busName("usb"));
+        assertEquals("mmc", UtilsLinux.busName("mmc"));
+        assertEquals("NVMe", UtilsMac.busName("PCI-Express"));
+        assertEquals("SATA", UtilsMac.busName("SATA"));
+        assertEquals("USB", UtilsMac.busName("USB"));
+        assertEquals("Apple Fabric", UtilsMac.busName("Apple Fabric"));
+    }
+
+    @Test
     void windows_parsesGenerationAndWidthLine() {
         // DEVPKEY_PciDevice_CurrentLinkSpeed is the generation (4 = 16 GT/s)
         assertEquals("PCIe 4.0 x4", UtilsWin.parsePciLinkLine("4 4"));

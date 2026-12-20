@@ -509,6 +509,22 @@ public final class UtilsLinux {
         return null;
     }
 
+    /**
+     * Maps an {@code lsblk} TRAN value to the bus name Windows reports
+     * (e.g. {@code nvme} → {@code NVMe}); used for both the uploaded interface
+     * and the drive UI, so they always match. Other values are kept as reported.
+     */
+    static String busName(String tran) {
+        return switch (tran.toLowerCase(java.util.Locale.ROOT)) {
+            case "nvme" -> "NVMe";
+            case "sata" -> "SATA";
+            case "usb" -> "USB";
+            case "sas" -> "SAS";
+            case "spi" -> "SPI";
+            default -> tran;
+        };
+    }
+
     private static String lsblkTran(String device) {
         try {
             ProcessBuilder pb = new ProcessBuilder("lsblk", "-no", "TRAN", device);
@@ -521,7 +537,7 @@ public final class UtilsLinux {
                 while ((line = reader.readLine()) != null) {
                     String trimmed = line.trim();
                     if (!trimmed.isEmpty()) {
-                        return trimmed.toUpperCase();
+                        return busName(trimmed);
                     }
                 }
             }
@@ -909,15 +925,7 @@ public final class UtilsLinux {
                 while ((line = reader.readLine()) != null) {
                     line = line.trim();
                     if (!line.isEmpty()) {
-                        // Normalise common values
-                        return switch (line.toLowerCase()) {
-                            case "nvme" -> "NVMe";
-                            case "sata" -> "SATA";
-                            case "usb" -> "USB";
-                            case "sas" -> "SAS";
-                            case "spi" -> "SPI";
-                            default -> line;
-                        };
+                        return busName(line);
                     }
                 }
             }

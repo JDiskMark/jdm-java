@@ -304,12 +304,14 @@ public class DrivePanel extends JPanel {
         // Usage column — render as a progress bar with percentage text
         allDrivesTable.getColumnModel().getColumn(7).setCellRenderer(new ProgressBarRenderer());
 
-        allDrivesTable.getColumnModel().getColumn(0).setPreferredWidth(120);
+        // Interface fits the negotiated link, e.g. "NVMe PCIe 4.0 x4" (#331);
+        // its room comes mostly from the Usage bar, so the total stays 800
+        allDrivesTable.getColumnModel().getColumn(0).setPreferredWidth(115);
         allDrivesTable.getColumnModel().getColumn(1).setPreferredWidth(200);
-        allDrivesTable.getColumnModel().getColumn(2).setPreferredWidth(75);
-        allDrivesTable.getColumnModel().getColumn(3).setPreferredWidth(80);
+        allDrivesTable.getColumnModel().getColumn(2).setPreferredWidth(105);
+        allDrivesTable.getColumnModel().getColumn(3).setPreferredWidth(75);
         for (int i = 4; i <= 6; i++) allDrivesTable.getColumnModel().getColumn(i).setPreferredWidth(75);
-        allDrivesTable.getColumnModel().getColumn(7).setPreferredWidth(100);
+        allDrivesTable.getColumnModel().getColumn(7).setPreferredWidth(80);
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(new JScrollPane(allDrivesTable), BorderLayout.CENTER);
