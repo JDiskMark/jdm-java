@@ -730,7 +730,8 @@ public class Util {
         try {
             return switch (driveInterface.trim().toUpperCase(Locale.ROOT)) {
                 case "USB" -> getUsbVersion(path);
-                case "NVME" -> getNvmeLinkVersion(path);
+                // macOS getBusType reports the raw diskutil protocol for NVMe
+                case "NVME", "PCI-EXPRESS" -> getNvmeLinkVersion(path);
                 case "SATA" -> getSataLinkVersion(path);
                 default -> null;
             };

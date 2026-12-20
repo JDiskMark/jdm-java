@@ -282,7 +282,7 @@ sequenceDiagram
     else cached slot with same fingerprint
         C-->>W: cached Details (waits if lookup in flight)
     else no slot, or fingerprint changed
-        C->>U: load() model, bus, USB version, fs, sector, partition
+        C->>U: load() model, bus, interface version, fs, sector, partition
         C->>C: store Slot(fingerprint, details)
     end
     C-->>W: Details

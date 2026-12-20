@@ -13,8 +13,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Caches the slow, per-drive OS lookups (model, bus type, USB version, file
- * system, sector size, partition) used by the drive UI.
+ * Caches the slow, per-drive OS lookups (model, bus type, interface version,
+ * file system, sector size, partition) used by the drive UI.
  *
  * Entries are keyed by mount path but only reused while the volume
  * fingerprint still matches, so a mount point or drive letter that is handed
@@ -24,15 +24,19 @@ import java.util.logging.Logger;
  */
 public final class DriveDetailsCache {
 
-    public record Details(String model, String busType, String usbVersion,
+    public record Details(String model, String busType, String interfaceVersion,
                           String filesystem, String sectorSize, String partitionId) {
 
-        /** Bus type with the USB version appended for USB drives, e.g. "USB 3.2 Gen 2". */
+        /**
+         * Bus type with the negotiated link (#331), e.g. "NVMe PCIe 4.0 x4",
+         * "USB 3.2 Gen 2" or "SATA 6Gb/s" (the SATA version already names the bus).
+         */
         public String busDisplay() {
-            if ("USB".equalsIgnoreCase(busType) && usbVersion != null) {
-                return busType + " " + usbVersion;
+            if (busType == null || interfaceVersion == null) return busType;
+            if (interfaceVersion.regionMatches(true, 0, busType, 0, busType.length())) {
+                return interfaceVersion;
             }
-            return busType;
+            return busType + " " + interfaceVersion;
         }
     }
 
@@ -102,12 +106,11 @@ public final class DriveDetailsCache {
         Path path = location.toPath();
         String model = safe(() -> Util.getDriveModel(location), location);
         String busType = safe(() -> Util.getBusType(path), location);
-        String usbVersion = "USB".equalsIgnoreCase(busType)
-                ? safe(() -> Util.getUsbVersion(path), location) : null;
+        String interfaceVersion = safe(() -> Util.getInterfaceVersion(path, busType), location);
         String filesystem = safe(() -> Util.getFilesystem(path), location);
         String sectorSize = safe(() -> Util.getSectorSize(path), location);
         String partitionId = safe(() -> Util.getPartitionId(path), location);
-        return new Details(model, busType, usbVersion, filesystem, sectorSize, partitionId);
+        return new Details(model, busType, interfaceVersion, filesystem, sectorSize, partitionId);
     }
 
     private static <T> T safe(Supplier<T> lookup, File location) {
