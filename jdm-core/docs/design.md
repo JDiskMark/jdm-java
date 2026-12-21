@@ -98,7 +98,7 @@ sent:
 |---|---|---|
 | Linux | `current_link_speed` / `current_link_width` of the first sysfs ancestor (the PCI device) of `/sys/block/<dev>` | `/sys/class/ata_link/link<N>/sata_spd`, `N` from `ata<N>` in the device's sysfs path |
 | macOS | `system_profiler -json SPNVMeDataType` (`spnvme_linkspeed`, `spnvme_linkwidth`) | `system_profiler -json SPSerialATADataType` (`spsata_negotiatedlinkspeed`, on the controller) |
-| Windows | `DEVPKEY_PciDevice_CurrentLinkSpeed` / `_CurrentLinkWidth` of the first parent PnP device of the disk; the speed is the generation (4 = 16 GT/s) | not detected (`null`); would need ATA IDENTIFY pass-through or smartctl |
+| Windows | `DEVPKEY_PciDevice_CurrentLinkSpeed` / `_CurrentLinkWidth` of the first parent PnP device of the disk; the speed is the generation (4 = 16 GT/s) | ATA IDENTIFY word 77 (current speed, checked against supported speeds in word 76) via `IOCTL_STORAGE_QUERY_PROPERTY` / `StorageDeviceProtocolSpecificProperty` on `\\.\PhysicalDrive<N>`, opened with no access rights so no admin is needed; called through the FFM API |
 
 `BenchmarkRunner` looks the version up in parallel with the drive model, since
 both may run an external command.

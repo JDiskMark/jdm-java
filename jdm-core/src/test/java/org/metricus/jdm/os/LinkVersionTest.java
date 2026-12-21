@@ -80,6 +80,43 @@ class LinkVersionTest {
     }
 
     @Test
+    void windows_parsesSataLinkFromIdentifyData() {
+        // Samsung SSD 850 EVO: word 76 = 0x850E (1.5/3/6 supported), word 77 = 0x00C6 (6 Gb/s)
+        assertEquals("SATA 6Gb/s", UtilsWin.parseSataIdentify(identify(0x850E, 0x00C6, false)));
+        assertEquals("SATA 3Gb/s", UtilsWin.parseSataIdentify(identify(0x850E, 0x0004, false)));
+        assertEquals("SATA 1.5Gb/s", UtilsWin.parseSataIdentify(identify(0x0002, 0x0002, false)));
+        assertEquals("SATA 6Gb/s", UtilsWin.parseSataIdentify(identify(0x850E, 0x00C6, true)));
+    }
+
+    @Test
+    void windows_rejectsInvalidIdentifyData() {
+        assertNull(UtilsWin.parseSataIdentify(identify(0x0000, 0x00C6, false))); // not SATA
+        assertNull(UtilsWin.parseSataIdentify(identify(0xFFFF, 0xFFFF, false)));
+        assertNull(UtilsWin.parseSataIdentify(identify(0x850E, 0x0000, false))); // speed not reported
+        assertNull(UtilsWin.parseSataIdentify(identify(0x0006, 0x0006, false))); // 6 Gb/s not supported
+        byte[] badChecksum = identify(0x850E, 0x00C6, true);
+        badChecksum[0] ^= 1;
+        assertNull(UtilsWin.parseSataIdentify(badChecksum));
+        assertNull(UtilsWin.parseSataIdentify(new byte[100]));
+        assertNull(UtilsWin.parseSataIdentify(null));
+    }
+
+    private static byte[] identify(int word76, int word77, boolean checksum) {
+        byte[] id = new byte[512];
+        id[152] = (byte) word76;
+        id[153] = (byte) (word76 >> 8);
+        id[154] = (byte) word77;
+        id[155] = (byte) (word77 >> 8);
+        if (checksum) {
+            id[510] = (byte) 0xA5;
+            int sum = 0;
+            for (int i = 0; i < 511; i++) sum += id[i];
+            id[511] = (byte) -sum;
+        }
+        return id;
+    }
+
+    @Test
     void linux_findsAtaPortInSysfsPath() {
         assertEquals(3, UtilsLinux.ataPortOf(
                 "/sys/devices/pci0000:00/0000:00:17.0/ata3/host2/target2:0:0/2:0:0:0/block/sda"));

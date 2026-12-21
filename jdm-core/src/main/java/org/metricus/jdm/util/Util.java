@@ -754,15 +754,15 @@ public class Util {
         return null;
     }
 
-    /**
-     * Negotiated SATA link (e.g. "SATA 6Gb/s"), or {@code null}. Not detected on
-     * Windows yet: it would need ATA IDENTIFY pass-through or smartctl (#331).
-     */
+    /** Negotiated SATA link (e.g. "SATA 6Gb/s"), or {@code null}. */
     private static String getSataLinkVersion(Path path) {
         if (App.isLinux()) {
             return UtilsLinux.getSataLinkVersion(path);
         } else if (App.isMacOs()) {
             return UtilsMac.getSataLinkVersion(path);
+        } else if (App.isWindows()) {
+            String driveLetter = UtilsWin.getDriveLetter(path);
+            if (driveLetter != null) return UtilsWin.getSataLinkVersion(driveLetter);
         }
         return null;
     }
