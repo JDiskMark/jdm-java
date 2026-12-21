@@ -29,13 +29,13 @@ public class BatchResult {
 
     private final List<RunResult> results = new ArrayList<>();
     private final List<BenchmarkProfile> profiles;
-    private final UUID batchId;
+    private final Batch batch;
     private final LocalDateTime startTime;
     private LocalDateTime endTime;
 
-    public BatchResult(List<BenchmarkProfile> profiles, UUID batchId) {
+    public BatchResult(List<BenchmarkProfile> profiles, Batch batch) {
         this.profiles = List.copyOf(profiles);
-        this.batchId = batchId;
+        this.batch = batch;
         this.startTime = LocalDateTime.now();
     }
 
@@ -60,7 +60,9 @@ public class BatchResult {
     }
 
     public List<BenchmarkProfile> getProfiles() { return profiles; }
-    public UUID getBatchId() { return batchId; }
+    public UUID getBatchId() { return batch.getId(); }
+    /** The batch record (#43), with every run including skipped ones. */
+    public Batch getBatch() { return batch; }
     public LocalDateTime getStartTime() { return startTime; }
     public LocalDateTime getEndTime() { return endTime; }
 

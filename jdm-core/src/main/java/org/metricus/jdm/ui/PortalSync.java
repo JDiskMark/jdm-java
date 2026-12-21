@@ -12,6 +12,8 @@ import javax.swing.SwingUtilities;
 
 import org.hibernate.Hibernate;
 import org.metricus.jdm.App;
+import org.metricus.jdm.model.Batch;
+import org.metricus.jdm.model.BatchRun;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.util.Portal;
 
@@ -208,6 +210,93 @@ public final class PortalSync {
                     + " but its sync status could not be saved; it will show as local only"
                     + " after restart. Uploading it again is safe, the portal keeps one copy.", ex);
         }
+    }
+
+    // batch reports queued or uploading (#43); guarded by the PortalSync class lock
+    private static final Set<Batch> BATCHES_IN_FLIGHT = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /**
+     * Upload menu item for a batch: its runs first, then the batch report
+     * (#43) once every run is uploaded.
+     */
+    public static synchronized MenuState batchMenuState(Batch batch, List<Benchmark> runs) {
+        String host = Portal.getUploadHost();
+        if (!runs.isEmpty()) {
+            MenuState runState = menuState(runs, true, host);
+            // runs left to upload, or runs still uploading
+            if (runState.enabled() || runs.stream().anyMatch(IN_FLIGHT::contains)) return runState;
+        }
+        if (BATCHES_IN_FLIGHT.contains(batch)) return new MenuState("Uploading\u2026", false);
+        if (batch.isUploadedTo(host)) return new MenuState("Batch uploaded to " + host, false);
+        return new MenuState("Upload Batch Report to Community Portal", true);
+    }
+
+    /** User-requested batch upload: remaining runs, then the batch report. */
+    public static void uploadBatchOnDemand(Batch batch, List<Benchmark> runs) {
+        String host = Portal.getUploadHost();
+        if (runs.stream().anyMatch(b -> !b.isUploadedTo(host))) {
+            uploadOnDemand(runs);
+        }
+        uploadBatch(batch, true);
+    }
+
+    /**
+     * Queues the batch report (#43) after any runs already queued, so the
+     * portal receives the runs it references first. Skipped when the report
+     * was already uploaded to the active portal or is queued.
+     */
+    public static void uploadBatch(Batch batch, boolean onDemand) {
+        if (batch == null) return;
+        String uploadUrl = Portal.getBatchUploadUrl();
+        String host = Portal.getUploadHost();
+        synchronized (PortalSync.class) {
+            if (batch.isUploadedTo(host)) {
+                if (onDemand) App.msg("Batch report already uploaded to " + host + ".");
+                return;
+            }
+            if (!BATCHES_IN_FLIGHT.add(batch)) {
+                if (onDemand) App.msg("Batch report is already uploading.");
+                return;
+            }
+            // runs that were never saved get their upload id now, so the report can reference them
+            for (BatchRun run : batch.getRuns()) {
+                if (run.getBenchmark() != null) run.getBenchmark().ensureUploadId();
+            }
+        }
+        UPLOADER.execute(() -> {
+            boolean accepted = false;
+            try {
+                accepted = Portal.uploadBatch(batch, uploadUrl);
+            } catch (RuntimeException ex) {
+                App.err("Portal batch upload error: " + ex.getMessage(), ex);
+            }
+            if (!accepted) {
+                releaseBatch(batch);
+                return;
+            }
+            LocalDateTime now = LocalDateTime.now();
+            if (batch.isSaved()) {
+                try {
+                    Batch.markUploaded(batch.getId(), host, now);
+                } catch (RuntimeException ex) {
+                    App.err("Batch report was uploaded to " + host
+                            + " but its sync status could not be saved.", ex);
+                }
+            }
+            SwingUtilities.invokeLater(() -> {
+                markBatchUploadedAndRelease(batch, host, now);
+                refreshViews();
+            });
+        });
+    }
+
+    static synchronized void releaseBatch(Batch batch) {
+        BATCHES_IN_FLIGHT.remove(batch);
+    }
+
+    private static synchronized void markBatchUploadedAndRelease(Batch batch, String host, LocalDateTime when) {
+        batch.setUploaded(host, when);
+        BATCHES_IN_FLIGHT.remove(batch);
     }
 
     private static void refreshViews() {

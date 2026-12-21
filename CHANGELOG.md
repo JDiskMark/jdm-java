@@ -13,15 +13,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - #314 ⁠arm64 deb build evaluation
 - #317 maven portable jar build
-- #320 fix deb install on ubuntu 22.04: add pre-t64 dependency alternatives (libasound2t64 | libasound2), build release deb on 22.04
+- #320 fix deb for ubuntu 22.04: dependency alternatives (libasound2t64 | libasound2)
 - #291 prevent system sleep during runs
 - #325 linux: inhibit desktop screen saver and display blanking during runs
 - #331 collect NVMe and SATA versions
-- PROPOSED: #298 include batch id with benchmarks
+- #298 include batch id with benchmarks
 - #303 on-demand portal upload of past benchmarks and batches (right-click or Action menu), sync status stored in db and shown per benchmark and batch, benchmarks table hand-coded
 - #323 replace Portable suite with Flash Drive and Portable SSD suites
 - #300 warn before a batch starts when selected runs won't fit on a drive, count old test data the run deletes as free space, USB drive guidance in docs
-- PROPOSED: #43 support for notes on benchmark and batch runs
+- #43 support for notes on benchmark and batch runs
 - PROPOSED: #304 per-sample IOPS
 
 ## [0.9.3] - usb version macos

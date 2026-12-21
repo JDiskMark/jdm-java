@@ -40,6 +40,7 @@ import org.metricus.jdm.core.GcDetector;
 import org.metricus.jdm.cli.BenchmarkCallable;
 import org.metricus.jdm.cli.Cli;
 import org.metricus.jdm.model.DiskUsageInfo;
+import org.metricus.jdm.model.Batch;
 import org.metricus.jdm.model.RenderFrequencyMode;
 import org.metricus.jdm.model.Benchmark.BenchmarkType;
 import org.metricus.jdm.model.Benchmark.BlockSequence;
@@ -1087,6 +1088,7 @@ public class App {
 
     public static void deleteAllBenchmarks() {
         Benchmark.deleteAll();
+        Batch.deleteAll();
         unsavedRuns.clear();
         benchmarks.clear();
         loadBenchmarks();
