@@ -232,11 +232,7 @@ public final class UtilsMac {
             }
 
             if (protocol != null) {
-                // Normalise common macOS protocol values
-                if (protocol.contains("PCI-Express") || protocol.contains("PCI")) {
-                    return "NVMe";
-                }
-                return protocol;
+                return busName(protocol);
             }
         } catch (IOException e) {
             LOGGER.log(Level.WARNING, "Could not detect drive interface on macOS", e);
@@ -485,10 +481,20 @@ public final class UtilsMac {
         if (wholeDisk == null) return null;
         for (String line : runDiskutilInfo("/dev/" + wholeDisk)) {
             if (line.contains("Protocol:")) {
-                return line.split("Protocol:")[1].trim();
+                return busName(line.split("Protocol:")[1].trim());
             }
         }
         return null;
+    }
+
+    /**
+     * Maps a {@code diskutil} protocol to the bus name Windows reports
+     * ({@code PCI-Express} → {@code NVMe}); used for both the uploaded interface
+     * and the drive UI, so they always match. Other values ({@code SATA},
+     * {@code USB}, {@code Apple Fabric}) are kept as reported.
+     */
+    static String busName(String protocol) {
+        return protocol.contains("PCI") ? "NVMe" : protocol;
     }
 
     /**
@@ -589,6 +595,103 @@ public final class UtilsMac {
             ids = parseUsbIdsFromIoreg(lines, wholeDisk);
         }
         return ids;
+    }
+
+    // -----------------------------------------------------------------------
+    // NVMe / SATA link version (#331)
+    // -----------------------------------------------------------------------
+
+    /**
+     * Returns the negotiated PCIe link of an NVMe drive (e.g. {@code "PCIe 3.0 x4"})
+     * from {@code system_profiler -json SPNVMeDataType}, or {@code null}.
+     */
+    public static String getNvmeLinkVersion(Path path) {
+        String disk = physicalWholeDisk(path);
+        if (disk == null) return null;
+        return parseNvmeLink(runWithTimeout("system_profiler", "-json", "SPNVMeDataType"), disk);
+    }
+
+    /**
+     * Returns the negotiated SATA link of a drive (e.g. {@code "SATA 6Gb/s"})
+     * from {@code system_profiler -json SPSerialATADataType}, or {@code null}.
+     */
+    public static String getSataLinkVersion(Path path) {
+        String disk = physicalWholeDisk(path);
+        if (disk == null) return null;
+        return parseSataLink(runWithTimeout("system_profiler", "-json", "SPSerialATADataType"), disk);
+    }
+
+    /**
+     * Parses {@code SPNVMeDataType} JSON for the drive {@code bsdName}:
+     * <pre>
+     * {"SPNVMeDataType":[{"_name":"Generic SSD Controller","_items":[
+     *   {"bsd_name":"disk2","spnvme_linkspeed":"8.0 GT/s","spnvme_linkwidth":"x4", ...}]}]}
+     * </pre>
+     */
+    static String parseNvmeLink(String json, String bsdName) {
+        JsonNode root = readJson(json);
+        if (root == null) return null;
+        return LinkVersion.pcie(findForDisk(root, bsdName, "spnvme_linkspeed", null),
+                findForDisk(root, bsdName, "spnvme_linkwidth", null));
+    }
+
+    /**
+     * Parses {@code SPSerialATADataType} JSON for the drive {@code bsdName}; the
+     * negotiated speed is reported on the controller above the drive:
+     * <pre>
+     * {"SPSerialATADataType":[{"_name":"Intel 7 Series Chipset",
+     *   "spsata_negotiatedlinkspeed":"6 Gigabit","_items":[{"bsd_name":"disk0", ...}]}]}
+     * </pre>
+     */
+    static String parseSataLink(String json, String bsdName) {
+        JsonNode root = readJson(json);
+        if (root == null) return null;
+        return LinkVersion.sata(findForDisk(root, bsdName, "spsata_negotiatedlinkspeed", null));
+    }
+
+    /**
+     * Value of {@code key} on the entry whose {@code bsd_name} is {@code bsdName},
+     * or on its nearest parent entry that has it; {@code null} when the drive isn't listed.
+     */
+    private static String findForDisk(JsonNode node, String bsdName, String key, String inherited) {
+        if (node.isArray()) {
+            for (JsonNode child : node) {
+                String found = findForDisk(child, bsdName, key, inherited);
+                if (found != null) return found;
+            }
+            return null;
+        }
+        if (!node.isObject()) return null;
+        JsonNode own = node.get(key);
+        String value = own != null && own.isTextual() ? own.asText() : inherited;
+        if (bsdName.equals(node.path("bsd_name").asText(null))) {
+            return value;
+        }
+        for (JsonNode child : node) {
+            if (child.isContainerNode()) {
+                String found = findForDisk(child, bsdName, key, value);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static JsonNode readJson(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return new ObjectMapper().readTree(json);
+        } catch (IOException e) {
+            LOGGER.log(Level.FINE, "Unable to parse system_profiler output", e);
+            return null;
+        }
+    }
+
+    /** Physical whole disk (e.g. {@code disk0}) for a path, resolving APFS containers. */
+    private static String physicalWholeDisk(Path path) {
+        String partition = getDeviceFromPath(path);
+        if (partition == null) return null;
+        String wholeDisk = getWholeDeviceName(partition);
+        return wholeDisk == null ? null : resolvePhysicalWholeDisk(wholeDisk);
     }
 
     /**

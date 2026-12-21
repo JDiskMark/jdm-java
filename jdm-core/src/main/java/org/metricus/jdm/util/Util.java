@@ -16,10 +16,13 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.filechooser.FileSystemView;
 
 import org.metricus.jdm.App;
@@ -708,6 +711,58 @@ public class Util {
         } else if (App.isWindows()) {
             String driveLetter = UtilsWin.getDriveLetter(path);
             if (driveLetter != null) return UtilsWin.getUsbVersion(driveLetter);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the negotiated link version for a drive's interface, sent as
+     * {@code driveInfo.driveInterfaceVersion}: the USB version for USB drives
+     * (e.g. "3.2 Gen 2"), the PCIe link for NVMe (e.g. "PCIe 4.0 x4") and the
+     * SATA link for SATA (e.g. "SATA 6Gb/s", #331). Returns {@code null} for
+     * other interfaces or when detection fails; it never throws.
+     *
+     * @param path            any path on the drive
+     * @param driveInterface  the interface from {@link #getDriveInterface}
+     */
+    public static String getInterfaceVersion(Path path, String driveInterface) {
+        if (driveInterface == null) return null;
+        try {
+            return switch (driveInterface.trim().toUpperCase(Locale.ROOT)) {
+                case "USB" -> getUsbVersion(path);
+                case "NVME" -> getNvmeLinkVersion(path);
+                case "SATA" -> getSataLinkVersion(path);
+                default -> null;
+            };
+        } catch (RuntimeException e) {
+            Logger.getLogger(Util.class.getName()).log(Level.WARNING,
+                    "Interface version detection failed for " + path, e);
+            return null;
+        }
+    }
+
+    /** Negotiated PCIe link of an NVMe drive (e.g. "PCIe 4.0 x4"), or {@code null}. */
+    private static String getNvmeLinkVersion(Path path) {
+        if (App.isLinux()) {
+            return UtilsLinux.getNvmeLinkVersion(path);
+        } else if (App.isMacOs()) {
+            return UtilsMac.getNvmeLinkVersion(path);
+        } else if (App.isWindows()) {
+            String driveLetter = UtilsWin.getDriveLetter(path);
+            if (driveLetter != null) return UtilsWin.getNvmeLinkVersion(driveLetter);
+        }
+        return null;
+    }
+
+    /** Negotiated SATA link (e.g. "SATA 6Gb/s"), or {@code null}. */
+    private static String getSataLinkVersion(Path path) {
+        if (App.isLinux()) {
+            return UtilsLinux.getSataLinkVersion(path);
+        } else if (App.isMacOs()) {
+            return UtilsMac.getSataLinkVersion(path);
+        } else if (App.isWindows()) {
+            String driveLetter = UtilsWin.getDriveLetter(path);
+            if (driveLetter != null) return UtilsWin.getSataLinkVersion(driveLetter);
         }
         return null;
     }

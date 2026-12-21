@@ -24,6 +24,7 @@ import java.lang.foreign.ValueLayout;
 import java.nio.channels.FileChannel;
 import java.nio.file.StandardOpenOption;
 import com.sun.nio.file.ExtendedOpenOption;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -182,13 +183,15 @@ public class BenchmarkRunner {
         DiskUsageInfo usageInfo = Util.getDiskUsage(configDir.getAbsolutePath());
         String driveInterface = Util.getDriveInterface(configDir);
         boolean isUsb = "USB".equalsIgnoreCase(driveInterface);
-        String driveInterfaceVersion = isUsb
-                ? Util.getUsbVersion(configDir.toPath())
-                : null;
+        // USB version, NVMe PCIe link or SATA link (#331); null when unknown. Looked up
+        // alongside the drive model, since both may run an external command.
+        CompletableFuture<String> interfaceVersion = CompletableFuture.supplyAsync(
+                () -> Util.getInterfaceVersion(configDir.toPath(), driveInterface));
         Util.UsbIds usbIds = isUsb
                 ? Util.getUsbIds(configDir.toPath())
                 : null;
         String driveModel = Util.getDriveModel(configDir, usbIds);
+        String driveInterfaceVersion = interfaceVersion.join();
 
         // Initialize Benchmark
         

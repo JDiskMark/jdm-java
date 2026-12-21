@@ -7,6 +7,13 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.RandomAccessFile;
 import java.io.UncheckedIOException;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -362,6 +369,210 @@ public final class UtilsWin {
             case 0 -> "1.0";
             default -> null;
         };
+    }
+
+    /**
+     * Returns the negotiated PCIe link of the NVMe drive behind a drive letter
+     * (e.g. {@code "PCIe 4.0 x4"}, #331). Walks up from the disk to its NVMe
+     * controller, the first parent device that reports
+     * {@code DEVPKEY_PciDevice_CurrentLinkSpeed} and {@code _CurrentLinkWidth}.
+     *
+     * @param driveLetter single drive letter (e.g. "C")
+     * @return PCIe link, or {@code null} when unavailable
+     */
+    public static String getNvmeLinkVersion(String driveLetter) {
+        String letter = normalizeDriveLetter(driveLetter);
+        if (letter == null) return null;
+        String script = """
+                $n = (Get-Partition -DriveLetter %s -ErrorAction SilentlyContinue).DiskNumber
+                if ($null -eq $n) { return }
+                $id = (Get-CimInstance Win32_DiskDrive | Where-Object Index -eq $n).PNPDeviceID
+                for ($i = 0; $i -lt 4 -and $id; $i++) {
+                    $p = Get-PnpDeviceProperty -InstanceId $id -KeyName DEVPKEY_PciDevice_CurrentLinkSpeed, DEVPKEY_PciDevice_CurrentLinkWidth, DEVPKEY_Device_Parent -ErrorAction SilentlyContinue
+                    $s = ($p | Where-Object KeyName -eq 'DEVPKEY_PciDevice_CurrentLinkSpeed').Data
+                    $w = ($p | Where-Object KeyName -eq 'DEVPKEY_PciDevice_CurrentLinkWidth').Data
+                    if ($s -and $w) { "$s $w"; return }
+                    $id = ($p | Where-Object KeyName -eq 'DEVPKEY_Device_Parent').Data
+                }
+                """.formatted(letter);
+        for (String line : runPowerShellLines(script, "NVMe link lookup for drive " + letter)) {
+            String version = parsePciLinkLine(line);
+            if (version != null) {
+                return version;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Parses {@code "<speed> <width>"} from {@link #getNvmeLinkVersion}. Windows
+     * reports the link speed as the PCIe generation (1 = 2.5 GT/s ... 5 = 32 GT/s).
+     * Other lines, such as PowerShell error text, give {@code null}.
+     */
+    static String parsePciLinkLine(String line) {
+        if (line == null) return null;
+        String[] parts = line.trim().split("\\s+");
+        if (parts.length != 2) return null;
+        try {
+            return LinkVersion.pcie(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Returns the negotiated SATA link of the drive behind a drive letter
+     * (e.g. {@code "SATA 6Gb/s"}, #331) from its ATA IDENTIFY data. The data
+     * comes from {@code IOCTL_STORAGE_QUERY_PROPERTY}
+     * ({@code StorageDeviceProtocolSpecificProperty}, ATA identify), which the
+     * storage driver answers on a handle opened with no access rights, so it
+     * works without admin. Drivers that don't support the query (some RAID/RST
+     * drivers) give {@code null}.
+     *
+     * @param driveLetter single drive letter (e.g. "C")
+     * @return SATA link, or {@code null} when unavailable
+     */
+    public static String getSataLinkVersion(String driveLetter) {
+        String letter = normalizeDriveLetter(driveLetter);
+        if (letter == null) return null;
+        try (Arena arena = Arena.ofConfined()) {
+            Integer disk = StorageIoctl.diskNumber(arena, "\\\\.\\" + letter + ":");
+            if (disk == null) return null;
+            return parseSataIdentify(StorageIoctl.ataIdentify(arena, disk));
+        } catch (Throwable t) {
+            LOGGER.log(Level.WARNING, "SATA link lookup failed for drive " + letter, t);
+            return null;
+        }
+    }
+
+    /**
+     * SATA link from 512 bytes of ATA IDENTIFY DEVICE data, or {@code null}.
+     * Word 76 lists the supported speeds (bit 1 = 1.5, 2 = 3, 3 = 6 Gb/s) and
+     * word 77 bits 3:1 hold the current negotiated speed (same coding). The
+     * current speed must be one the drive claims to support, and the word 255
+     * checksum must hold when its signature is present.
+     */
+    static String parseSataIdentify(byte[] id) {
+        if (id == null || id.length < 512) return null;
+        if ((id[510] & 0xFF) == 0xA5) {
+            int sum = 0;
+            for (int i = 0; i < 512; i++) sum += id[i];
+            if ((sum & 0xFF) != 0) return null;
+        }
+        int supported = identifyWord(id, 76);
+        int current = (identifyWord(id, 77) >> 1) & 0x7;
+        if (supported == 0 || supported == 0xFFFF || (supported & 1) != 0) return null;
+        if (current < 1 || current > 3 || (supported & (1 << current)) == 0) return null;
+        return LinkVersion.sata(switch (current) {
+            case 1 -> "1.5";
+            case 2 -> "3";
+            default -> "6";
+        });
+    }
+
+    private static int identifyWord(byte[] id, int word) {
+        return (id[word * 2] & 0xFF) | (id[word * 2 + 1] & 0xFF) << 8;
+    }
+
+    /** kernel32 storage IOCTLs used by {@link #getSataLinkVersion}; loaded on first use. */
+    private static final class StorageIoctl {
+        private static final int IOCTL_STORAGE_GET_DEVICE_NUMBER = 0x002D1080;
+        private static final int IOCTL_STORAGE_QUERY_PROPERTY = 0x002D1400;
+        private static final int FILE_SHARE_READ_WRITE = 0x3;
+        private static final int OPEN_EXISTING = 3;
+        private static final int FILE_DEVICE_DISK = 0x7;
+        private static final int STORAGE_DEVICE_PROTOCOL_SPECIFIC_PROPERTY = 50;
+        private static final int PROTOCOL_TYPE_ATA = 2;
+        private static final int ATA_DATA_TYPE_IDENTIFY = 1;
+        // STORAGE_PROPERTY_QUERY header (PropertyId, QueryType), then
+        // STORAGE_PROTOCOL_SPECIFIC_DATA (10 DWORDs), then the IDENTIFY data
+        private static final int HEADER = 8;
+        private static final int PROTOCOL_DATA = 40;
+        private static final int IDENTIFY_LENGTH = 512;
+
+        private static final MethodHandle CREATE_FILE;
+        private static final MethodHandle DEVICE_IO_CONTROL;
+        private static final MethodHandle CLOSE_HANDLE;
+
+        static {
+            Linker linker = Linker.nativeLinker();
+            SymbolLookup kernel32 = SymbolLookup.libraryLookup("kernel32", Arena.global());
+            CREATE_FILE = linker.downcallHandle(kernel32.findOrThrow("CreateFileW"),
+                    FunctionDescriptor.of(ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+                            ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+                            ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
+            DEVICE_IO_CONTROL = linker.downcallHandle(kernel32.findOrThrow("DeviceIoControl"),
+                    FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+                            ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
+                            ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+            CLOSE_HANDLE = linker.downcallHandle(kernel32.findOrThrow("CloseHandle"),
+                    FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS));
+        }
+
+        private StorageIoctl() {}
+
+        /** Disk number of a volume such as {@code \\.\C:}, or {@code null} (e.g. spanned volumes). */
+        static Integer diskNumber(Arena arena, String volume) throws Throwable {
+            MemorySegment handle = open(arena, volume);
+            if (handle == null) return null;
+            try {
+                // STORAGE_DEVICE_NUMBER: DeviceType, DeviceNumber, PartitionNumber
+                MemorySegment out = arena.allocate(12, 4);
+                if (ioctl(arena, handle, IOCTL_STORAGE_GET_DEVICE_NUMBER, MemorySegment.NULL, out) < 12) return null;
+                if (out.get(ValueLayout.JAVA_INT, 0) != FILE_DEVICE_DISK) return null;
+                return out.get(ValueLayout.JAVA_INT, 4);
+            } finally {
+                close(handle);
+            }
+        }
+
+        /** The 512-byte ATA IDENTIFY data of {@code \\.\PhysicalDrive<n>}, or {@code null}. */
+        static byte[] ataIdentify(Arena arena, int disk) throws Throwable {
+            MemorySegment handle = open(arena, "\\\\.\\PhysicalDrive" + disk);
+            if (handle == null) return null;
+            try {
+                long size = HEADER + PROTOCOL_DATA + IDENTIFY_LENGTH;
+                MemorySegment in = arena.allocate(size, 8);
+                in.set(ValueLayout.JAVA_INT, 0, STORAGE_DEVICE_PROTOCOL_SPECIFIC_PROPERTY);
+                in.set(ValueLayout.JAVA_INT, 4, 0); // PropertyStandardQuery
+                in.set(ValueLayout.JAVA_INT, HEADER, PROTOCOL_TYPE_ATA);
+                in.set(ValueLayout.JAVA_INT, HEADER + 4, ATA_DATA_TYPE_IDENTIFY);
+                in.set(ValueLayout.JAVA_INT, HEADER + 16, PROTOCOL_DATA);
+                in.set(ValueLayout.JAVA_INT, HEADER + 20, IDENTIFY_LENGTH);
+                // STORAGE_PROTOCOL_DATA_DESCRIPTOR: Version, Size, then the protocol data
+                MemorySegment out = arena.allocate(size, 8);
+                long returned = ioctl(arena, handle, IOCTL_STORAGE_QUERY_PROPERTY, in, out);
+                if (returned < HEADER + PROTOCOL_DATA) return null;
+                long offset = HEADER + Integer.toUnsignedLong(out.get(ValueLayout.JAVA_INT, HEADER + 16));
+                long length = Integer.toUnsignedLong(out.get(ValueLayout.JAVA_INT, HEADER + 20));
+                if (length < IDENTIFY_LENGTH || offset + IDENTIFY_LENGTH > returned) return null;
+                return out.asSlice(offset, IDENTIFY_LENGTH).toArray(ValueLayout.JAVA_BYTE);
+            } finally {
+                close(handle);
+            }
+        }
+
+        /** Opens a device with no access rights (query IOCTLs only), or {@code null}. */
+        private static MemorySegment open(Arena arena, String path) throws Throwable {
+            MemorySegment handle = (MemorySegment) CREATE_FILE.invokeExact(
+                    arena.allocateFrom(path, StandardCharsets.UTF_16LE), 0, FILE_SHARE_READ_WRITE,
+                    MemorySegment.NULL, OPEN_EXISTING, 0, MemorySegment.NULL);
+            long address = handle.address();
+            return address == -1L || address == 0L ? null : handle;
+        }
+
+        /** Bytes returned, or -1 when the IOCTL fails. */
+        private static long ioctl(Arena arena, MemorySegment handle, int code,
+                MemorySegment in, MemorySegment out) throws Throwable {
+            MemorySegment returned = arena.allocate(ValueLayout.JAVA_INT);
+            int ok = (int) DEVICE_IO_CONTROL.invokeExact(handle, code, in, (int) in.byteSize(),
+                    out, (int) out.byteSize(), returned, MemorySegment.NULL);
+            return ok == 0 ? -1 : Integer.toUnsignedLong(returned.get(ValueLayout.JAVA_INT, 0));
+        }
+
+        private static void close(MemorySegment handle) throws Throwable {
+            int ignored = (int) CLOSE_HANDLE.invokeExact(handle);
+        }
     }
 
     private static String normalizeDriveLetter(String driveLetter) {
