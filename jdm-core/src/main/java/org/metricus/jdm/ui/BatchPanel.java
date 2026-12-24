@@ -10,7 +10,10 @@ import java.io.File;
 import java.text.DecimalFormat;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -44,9 +47,11 @@ import org.jfree.chart.renderer.category.StandardBarPainter;
 import org.jfree.data.category.DefaultCategoryDataset;
 
 import org.metricus.jdm.App;
+import org.metricus.jdm.model.Batch;
 import org.metricus.jdm.model.BatchConfig;
 import org.metricus.jdm.model.BatchEvent;
 import org.metricus.jdm.model.BatchResult;
+import org.metricus.jdm.model.BatchRun;
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.model.BenchmarkOperation;
 import org.metricus.jdm.model.BenchmarkProfile;
@@ -103,9 +108,11 @@ public class BatchPanel extends JPanel {
     private JLabel durationLabel;
     private JButton startBatchButton;
     private JButton newBatchButton;
+    private JButton noteButton;
 
     // State — benchmarks from the currently displayed results (for double-click loading)
     private List<Benchmark> currentResultBenchmarks = new ArrayList<>();
+    private Batch currentBatch;
     // Reference to the live chart for theme updates
     private JFreeChart currentChart;
 
@@ -420,7 +427,14 @@ public class BatchPanel extends JPanel {
         newBatchButton = new JButton("New Batch");
         newBatchButton.putClientProperty("FlatLaf.style", org.metricus.jdm.ui.ButtonStyles.DEFAULT_START);
         newBatchButton.addActionListener(e -> resetToSetup());
-        buttonPanel.add(newBatchButton, BorderLayout.EAST);
+        noteButton = new JButton("Add Note");
+        noteButton.addActionListener(e -> editBatchNote(currentBatch));
+        JPanel actionPanel = new JPanel();
+        actionPanel.setLayout(new BoxLayout(actionPanel, BoxLayout.X_AXIS));
+        actionPanel.add(noteButton);
+        actionPanel.add(Box.createHorizontalStrut(8));
+        actionPanel.add(newBatchButton);
+        buttonPanel.add(actionPanel, BorderLayout.EAST);
         panel.add(buttonPanel, BorderLayout.SOUTH);
 
         return panel;
@@ -437,6 +451,38 @@ public class BatchPanel extends JPanel {
         Gui.selectMainTab(org.metricus.jdm.ui.Tabs.TOP_BENCHMARK);
     }
 
+    /**
+     * Edits the note of a batch (#43); a saved batch is updated in the
+     * database too.
+     */
+    public void editBatchNote(Batch batch) {
+        if (batch == null) return;
+        String edited = Gui.showNoteDialog(this, "Batch Note", batch.getNote());
+        if (edited == null) return;
+        String note = Benchmark.normalizeNote(edited);
+        if (Objects.equals(note, batch.getNote())) return;
+        if (batch.isSaved()) {
+            try {
+                Batch.saveNote(batch.getId(), note);
+            } catch (RuntimeException ex) {
+                LOG.log(Level.WARNING, "Failed to save batch note", ex);
+                App.warn("Could not save the batch note: " + ex.getMessage());
+                return;
+            }
+        }
+        batch.setNote(note);
+        if (batch == currentBatch) {
+            updateNoteButton();
+        }
+    }
+
+    private void updateNoteButton() {
+        String note = currentBatch != null ? currentBatch.getNote() : null;
+        noteButton.setText(note == null ? "Add Note" : "Edit Note");
+        noteButton.setToolTipText(note == null ? "Add a note to this batch" : Gui.noteTooltip(note));
+        noteButton.setEnabled(currentBatch != null);
+    }
+
     private void resetToSetup() {
         overallProgress.setValue(0);
         runProgress.setValue(0);
@@ -451,6 +497,7 @@ public class BatchPanel extends JPanel {
         ((DefaultTableModel) summaryTable.getModel()).setRowCount(0);
         durationLabel.setText("");
         currentResultBenchmarks.clear();
+        currentBatch = null;
         currentChart = null;
 
         populateDrives();
@@ -459,35 +506,46 @@ public class BatchPanel extends JPanel {
 
     // ── Public: load a historical batch from the bottom reports tab ──────────
 
-    public void showBatchFromHistory(UUID batchId) {
-        List<Benchmark> benchmarks = Benchmark.findByBatchId(batchId);
-        if (benchmarks.isEmpty()) return;
+    /**
+     * Shows a saved batch (#43): every recorded run, including skipped ones,
+     * matched to its benchmark when that still exists.
+     */
+    public void showBatchFromHistory(Batch batch, List<Benchmark> benchmarks) {
+        Map<UUID, Benchmark> byId = new HashMap<>();
+        for (Benchmark b : benchmarks) {
+            if (b.getId() != null) byId.put(b.getId(), b);
+        }
+
+        List<BatchResult.RunResult> results = new ArrayList<>();
+        for (BatchRun run : batch.getRuns()) {
+            Benchmark b = run.getBenchmarkId() != null ? byId.get(run.getBenchmarkId()) : null;
+            results.add(new BatchResult.RunResult(
+                    new File(run.getDrivePath() != null ? run.getDrivePath() : ""),
+                    run.getDriveModel(), run.getProfile(), b, run.getStatus(), run.getErrorMessage()));
+        }
 
         currentResultBenchmarks.clear();
-        currentResultBenchmarks.addAll(benchmarks);
+        results.forEach(rr -> currentResultBenchmarks.add(rr.benchmark()));
+        currentBatch = batch;
+        updateNoteButton();
 
-        List<BenchmarkProfile> profiles = benchmarks.stream()
-                .map(b -> b.getConfig().getProfile())
+        List<BenchmarkProfile> profiles = results.stream()
+                .map(BatchResult.RunResult::profile)
+                .filter(Objects::nonNull)
                 .distinct()
-                .toList();
-
-        List<BatchResult.RunResult> results = benchmarks.stream()
-                .map(b -> new BatchResult.RunResult(
-                        new File(b.getDriveInfo().getPartitionId() != null ? b.getDriveInfo().getPartitionId() : ""),
-                        b.getDriveInfo().getDriveModel(),
-                        b.getConfig().getProfile(),
-                        b, BatchResult.DriveStatus.COMPLETED, null))
                 .toList();
 
         buildChart(profiles, results);
         buildSummaryTable(results);
 
-        var first = benchmarks.getFirst().getStartTime();
-        var last = benchmarks.getLast().getEndTime();
         String durationText = "—";
-        if (first != null && last != null) {
-            Duration dur = Duration.between(first, last);
+        Long durationMs = batch.getDurationMs();
+        if (durationMs != null) {
+            Duration dur = Duration.ofMillis(durationMs);
             durationText = String.format("Duration: %dm %ds", dur.toMinutes(), dur.toSecondsPart());
+        }
+        if (batch.isCancelled()) {
+            durationText += " (cancelled)";
         }
         durationLabel.setText(durationText);
 
@@ -812,6 +870,8 @@ public class BatchPanel extends JPanel {
         for (BatchResult.RunResult rr : result.getResults()) {
             currentResultBenchmarks.add(rr.benchmark());
         }
+        currentBatch = result.getBatch();
+        updateNoteButton();
 
         buildChart(result.getProfiles(), result.getSuccessfulResults());
         buildSummaryTable(result.getResults());

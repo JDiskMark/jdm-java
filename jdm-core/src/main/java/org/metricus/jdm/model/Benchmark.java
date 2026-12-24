@@ -212,13 +212,27 @@ public class Benchmark implements Serializable {
         this.renderMode = renderMode;
     }
 
-    // #109 Batch mode — groups benchmarks from the same batch run
+    // #109 Batch mode — groups benchmarks from the same batch run; the id of
+    // its Batch row (#43). Sent to the portal as a plain UUID string.
     @Column
     @JdbcTypeCode(SqlTypes.VARCHAR)
-    @JsonIgnore
     private UUID batchId;
     public UUID getBatchId() { return batchId; }
     public void setBatchId(UUID batchId) { this.batchId = batchId; }
+
+    // #43 user note, part of the upload payload; batch notes are on Batch
+    public static final int NOTE_MAX_LENGTH = 4000;
+    @Column(length = NOTE_MAX_LENGTH)
+    private String note;
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = normalizeNote(note); }
+
+    /** Strips a note; blank becomes null so an empty note is stored as no note. */
+    public static String normalizeNote(String note) {
+        if (note == null) return null;
+        String stripped = note.strip();
+        return stripped.isEmpty() ? null : stripped;
+    }
 
     @Transient
     private Smart smartData;
@@ -489,6 +503,30 @@ public class Benchmark implements Serializable {
         }
     }
 
+    /**
+     * Persists the note of a saved run (#43) with its own EntityManager, like
+     * {@link #markUploaded}. The caller updates the in-memory run.
+     */
+    @JsonIgnore
+    public static void saveNote(UUID benchmarkId, String note) {
+        EntityManager em = EM.createEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.createQuery("UPDATE Benchmark b SET b.note = :note WHERE b.id = :id")
+                    .setParameter("note", normalizeNote(note))
+                    .setParameter("id", benchmarkId)
+                    .executeUpdate();
+            em.getTransaction().commit();
+        } catch (RuntimeException e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw e;
+        } finally {
+            em.close();
+        }
+    }
+
     @JsonIgnore
     public static List<Benchmark> findActive() {
         EntityManager em = EM.getEntityManager();
@@ -536,15 +574,6 @@ public class Benchmark implements Serializable {
         EntityManager em = EM.getEntityManager();
         return em.createNamedQuery("Benchmark.findByBatchId", Benchmark.class)
                 .setParameter("batchId", batchId)
-                .getResultList();
-    }
-
-    @JsonIgnore
-    public static List<UUID> findDistinctBatchIds() {
-        EntityManager em = EM.getEntityManager();
-        return em.createQuery(
-                "SELECT b.batchId FROM Benchmark b WHERE b.batchId IS NOT NULL GROUP BY b.batchId ORDER BY MIN(b.startTime) DESC",
-                UUID.class)
                 .getResultList();
     }
 }

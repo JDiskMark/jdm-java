@@ -143,6 +143,23 @@ runs only. Leaving the view reloads saved runs from the database; runs that
 were not saved (auto save off or the save failed) are kept in memory for the
 session and merged back into the active view by `loadBenchmarks`.
 
+### Notes (#43)
+
+Benchmarks and batches can carry a free-text note, edited in a popup dialog
+(`Gui.showNoteDialog`). A benchmark note is added from the Benchmarks
+right-click menu (*Add Note…*, *Edit Note…* once present) and shown as the row
+tooltip (except on the Sync column, which keeps its sync tooltip). A batch note
+is added from the Batch Reports right-click menu (*Add/Edit Batch Note…*) or
+the *Add Note* / *Edit Note* button left of *New Batch* on the batch results
+view, whose tooltip shows the note. Notes are uploaded with their run or batch
+report. Storage and upload are described in `database.md`.
+
+The Batch Reports *Upload* item uploads the batch's remaining runs first; once
+all runs are uploaded it offers *Upload Batch Report to Community Portal* until
+the portal accepts the report (`PortalSync.batchMenuState`). Batch results
+loaded from Batch Reports show skipped runs with their status, and *Runs* shows
+completed/recorded when any run was skipped.
+
 ### Portal sync (#303)
 
 Any run can be uploaded after the fact: right-click a row in Benchmarks

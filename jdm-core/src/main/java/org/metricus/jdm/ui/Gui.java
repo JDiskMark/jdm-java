@@ -2073,6 +2073,47 @@ public final class Gui {
         return true;
     }
 
+    /**
+     * Note editor for benchmarks and batches (#43).
+     *
+     * @return the edited text, empty when cleared, or null when cancelled
+     */
+    static String showNoteDialog(java.awt.Component parent, String title, String current) {
+        javax.swing.JTextArea area = new javax.swing.JTextArea(current != null ? current : "", 8, 40);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.addAncestorListener(new javax.swing.event.AncestorListener() {
+            @Override public void ancestorAdded(javax.swing.event.AncestorEvent e) { area.requestFocusInWindow(); }
+            @Override public void ancestorRemoved(javax.swing.event.AncestorEvent e) {}
+            @Override public void ancestorMoved(javax.swing.event.AncestorEvent e) {}
+        });
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(area);
+        while (true) {
+            int result = JOptionPane.showConfirmDialog(parent, scroll, title,
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (result != JOptionPane.OK_OPTION) {
+                return null;
+            }
+            String text = area.getText().strip();
+            if (text.length() <= Benchmark.NOTE_MAX_LENGTH) {
+                return text;
+            }
+            JOptionPane.showMessageDialog(parent,
+                    "Notes are limited to " + Benchmark.NOTE_MAX_LENGTH + " characters ("
+                            + text.length() + " entered).",
+                    title, JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    /** HTML tooltip showing a note, shortened and wrapped (#43). */
+    static String noteTooltip(String note) {
+        final int maxChars = 500;
+        String text = note.length() > maxChars ? note.substring(0, maxChars) + "\u2026" : note;
+        text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\n", "<br>");
+        return "<html><body style='width:300px'><b>Note:</b><br>" + text + "</body></html>";
+    }
+
     static public void loadBenchmark(Benchmark benchmark) {
         resetBenchmarkData();
         setDisplayedBenchmarkTitle(benchmark);

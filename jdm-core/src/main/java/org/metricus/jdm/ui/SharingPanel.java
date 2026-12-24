@@ -244,6 +244,12 @@ public class SharingPanel extends JPanel {
 
     private void onEndpointChanged(String locator) {
         Portal.uploadResourceLocator = locator;
+        // the local Express server (npm run dev) serves plain HTTP; leaving HTTPS
+        // selected fails every upload with "Unrecognized SSL message"
+        if (Portal.LOCAL_UPLOAD_LOCATOR.equalsIgnoreCase(locator)) {
+            Portal.uploadProtocol = Portal.HTTP;
+            httpRb.setSelected(true);
+        }
         App.saveConfig();
         refreshBorderTitle();
     }

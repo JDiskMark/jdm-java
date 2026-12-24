@@ -1,6 +1,7 @@
 package org.metricus.jdm.util;
 
 import org.metricus.jdm.model.SmartSnapshot;
+import org.metricus.jdm.model.Batch;
 import org.metricus.jdm.model.Benchmark;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -29,6 +30,8 @@ public class Portal {
     // SMART upload path (substituted into the active locator at runtime)
     static public final String SMART_UPLOAD_PATH = "/api/smart/upload";
     static public final String BENCHMARK_UPLOAD_PATH = "/api/benchmarks/upload";
+    // batch report upload path (#43); the portal endpoint may not exist yet
+    static public final String BATCH_UPLOAD_PATH = "/api/batches/upload";
 
     static public String uploadResourceLocator = TEST_UPLOAD_LOCATOR;
     static public String uploadProtocol = HTTPS;
@@ -158,6 +161,69 @@ public class Portal {
                 Thread.currentThread().interrupt();
             }
             App.err("Error uploading to " + uploadUrl);
+            App.err("Error message: " + ex.getMessage(), ex);
+        }
+        return false;
+    }
+
+    /** Returns the upload URL for batch reports (#43), derived from the active benchmark locator. */
+    public static String getBatchUploadUrl() {
+        return uploadProtocol + uploadResourceLocator.replace(BENCHMARK_UPLOAD_PATH, BATCH_UPLOAD_PATH);
+    }
+
+    /**
+     * Uploads a batch report (#43): the batch, its note and every run with its
+     * status, error and duration; runs reference their benchmarks by id.
+     * Returns true when the portal accepted it (200/201). A 404 means the
+     * portal does not accept batch reports yet; the batch stays local only.
+     */
+    public static boolean uploadBatch(Batch batch, String uploadUrl) {
+        URI uploadUri = URI.create(uploadUrl);
+        String host = uploadUri.getHost();
+        int port = uploadUri.getPort() != -1 ? uploadUri.getPort()
+                : "https".equalsIgnoreCase(uploadUri.getScheme()) ? 443 : 80;
+        try {
+            if (!isHostReachable(host, port)) {
+                App.err("Target host " + host + " is unreachable.");
+                return false;
+            }
+        } catch (SecurityException e) {
+            App.err("Security Error: Connection blocked by local system - " + e.getMessage());
+            return false;
+        }
+
+        ObjectMapper mapper = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+        mapper.registerModule(new JavaTimeModule());
+        try {
+            String jsonBody = mapper.writeValueAsString(batch);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .timeout(REQUEST_TIMEOUT)
+                    .uri(uploadUri)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .build();
+            HttpResponse<String> response = newClient().send(request, HttpResponse.BodyHandlers.ofString());
+            int status = response.statusCode();
+            if (status == 201 || status == 200) {
+                App.msg(isDuplicateResponse(response.body())
+                        ? "Batch report already on " + uploadUrl + ", kept the existing copy."
+                        : "Batch report uploaded successfully to " + uploadUrl);
+                return true;
+            }
+            if (status == 404) {
+                App.msg("The portal at " + host + " does not accept batch reports yet;"
+                        + " the batch report stays local only.");
+                return false;
+            }
+            App.err("Error uploading batch report to " + uploadUrl);
+            App.err("Upload failed. Status: " + status);
+            App.err("Server Response: " + response.body());
+        } catch (IOException | InterruptedException | IllegalArgumentException ex) {
+            if (ex instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            App.err("Error uploading batch report to " + uploadUrl);
             App.err("Error message: " + ex.getMessage(), ex);
         }
         return false;

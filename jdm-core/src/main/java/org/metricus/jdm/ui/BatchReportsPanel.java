@@ -4,9 +4,10 @@ import java.awt.BorderLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.Duration;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
+import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -18,6 +19,8 @@ import javax.swing.JTable;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
+import org.metricus.jdm.model.Batch;
+import org.metricus.jdm.model.BatchRun;
 import org.metricus.jdm.model.Benchmark;
 
 
@@ -29,7 +32,8 @@ public class BatchReportsPanel extends JPanel {
     private static final Logger LOG = Logger.getLogger(BatchReportsPanel.class.getName());
 
     private final JTable historyTable;
-    private final List<UUID> batchIds = new ArrayList<>();
+    private final List<Batch> batches = new ArrayList<>();
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     // model column holding the batch's benchmarks, rendered as sync status (#303)
     private static final int SYNC_COLUMN = 0;
@@ -76,13 +80,26 @@ public class BatchReportsPanel extends JPanel {
 
     /**
      * Right-click → upload the batch under the cursor (#303); shows how many
-     * runs remain, or a disabled status line when none do.
+     * runs remain, or a disabled status line when none do. Also adds or edits
+     * the batch note (#43).
      */
     private void installUploadMenu() {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem upload = new JMenuItem("Upload Batch to Community Portal");
-        upload.addActionListener(e -> PortalSync.uploadOnDemand(getSelectedBatchBenchmarks()));
+        upload.addActionListener(e -> {
+            Batch batch = getSelectedBatch();
+            if (batch != null) PortalSync.uploadBatchOnDemand(batch, getSelectedBatchBenchmarks());
+        });
         menu.add(upload);
+        menu.addSeparator();
+        JMenuItem note = new JMenuItem("Add Batch Note…");
+        note.addActionListener(e -> {
+            Batch batch = getSelectedBatch();
+            if (batch != null && Gui.batchPanel != null) {
+                Gui.batchPanel.editBatchNote(batch);
+            }
+        });
+        menu.add(note);
 
         historyTable.addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) { maybeShow(e); }
@@ -93,9 +110,12 @@ public class BatchReportsPanel extends JPanel {
                 int row = historyTable.rowAtPoint(e.getPoint());
                 if (row < 0) return;
                 historyTable.setRowSelectionInterval(row, row);
-                PortalSync.MenuState state = PortalSync.menuState(getSelectedBatchBenchmarks(), true);
+                Batch batch = getSelectedBatch();
+                if (batch == null) return;
+                PortalSync.MenuState state = PortalSync.batchMenuState(batch, getSelectedBatchBenchmarks());
                 upload.setText(state.label());
                 upload.setEnabled(state.enabled());
+                note.setText(batch.getNote() != null ? "Edit Batch Note…" : "Add Batch Note…");
                 menu.show(historyTable, e.getX(), e.getY());
             }
         });
@@ -109,6 +129,13 @@ public class BatchReportsPanel extends JPanel {
         return value instanceof List<?> runs ? (List<Benchmark>) runs : List.of();
     }
 
+    private Batch getSelectedBatch() {
+        int row = historyTable.getSelectedRow();
+        if (row < 0) return null;
+        int modelRow = historyTable.convertRowIndexToModel(row);
+        return modelRow < batches.size() ? batches.get(modelRow) : null;
+    }
+
     /** Repaints sync indicators after an upload status change. */
     public void refreshSyncStatus() {
         historyTable.repaint();
@@ -117,34 +144,34 @@ public class BatchReportsPanel extends JPanel {
     public void refresh() {
         DefaultTableModel model = (DefaultTableModel) historyTable.getModel();
         model.setRowCount(0);
-        batchIds.clear();
+        batches.clear();
         try {
-            List<UUID> ids = Benchmark.findDistinctBatchIds();
-            for (UUID batchId : ids) {
-                List<Benchmark> benchmarks = Benchmark.findByBatchId(batchId);
-                if (benchmarks.isEmpty()) continue;
+            for (Batch batch : Batch.findAll()) {
+                List<Benchmark> benchmarks = Benchmark.findByBatchId(batch.getId());
+                batches.add(batch);
 
-                batchIds.add(batchId);
+                String dateTime = batch.getStartTime() != null ? batch.getStartTime().format(DATE_FORMAT) : "—";
 
-                String dateTime = benchmarks.getFirst().getStartTimeString();
-
-                String drives = benchmarks.stream()
-                        .map(b -> b.getDriveInfo().getDriveModel())
+                String drives = batch.getRuns().stream()
+                        .map(BatchRun::getDriveModel)
+                        .filter(Objects::nonNull)
                         .distinct()
                         .collect(Collectors.joining(", "));
 
-                String profiles = benchmarks.stream()
-                        .map(b -> b.getConfig().getProfile() != null ? b.getConfig().getProfile().getName() : "—")
+                String profiles = batch.getRuns().stream()
+                        .map(r -> r.getProfileName() != null ? r.getProfileName() : "—")
                         .distinct()
                         .collect(Collectors.joining(", "));
 
-                int runs = benchmarks.size();
+                // completed of recorded runs when any were skipped
+                int recorded = batch.getRuns().size();
+                long completed = batch.getCompletedRunCount();
+                String runs = completed == recorded ? String.valueOf(recorded) : completed + "/" + recorded;
 
                 String duration = "—";
-                var first = benchmarks.getFirst().getStartTime();
-                var last = benchmarks.getLast().getEndTime();
-                if (first != null && last != null) {
-                    Duration dur = Duration.between(first, last);
+                Long durationMs = batch.getDurationMs();
+                if (durationMs != null) {
+                    Duration dur = Duration.ofMillis(durationMs);
                     duration = String.format("%dm %ds", dur.toMinutes(), dur.toSecondsPart());
                 }
 
@@ -156,12 +183,11 @@ public class BatchReportsPanel extends JPanel {
     }
 
     private void loadSelectedBatch() {
-        int row = historyTable.getSelectedRow();
-        if (row < 0 || row >= batchIds.size()) return;
-        UUID batchId = batchIds.get(row);
+        Batch batch = getSelectedBatch();
+        if (batch == null) return;
 
         if (Gui.batchPanel != null) {
-            Gui.batchPanel.showBatchFromHistory(batchId);
+            Gui.batchPanel.showBatchFromHistory(batch, getSelectedBatchBenchmarks());
             Gui.selectMainTab(org.metricus.jdm.ui.Tabs.TOP_BATCH);
         }
     }

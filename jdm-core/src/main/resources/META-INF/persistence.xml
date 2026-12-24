@@ -5,6 +5,8 @@
     <class>org.metricus.jdm.model.Benchmark</class>
     <class>org.metricus.jdm.model.BenchmarkOperation</class>
     <class>org.metricus.jdm.model.SmartSnapshot</class>
+    <class>org.metricus.jdm.model.Batch</class>
+    <class>org.metricus.jdm.model.BatchRun</class>
     <class>org.metricus.jdm.model.BenchmarkConfig</class>
     <class>org.metricus.jdm.model.BenchmarkDriveInfo</class>
     <class>org.metricus.jdm.model.BenchmarkSystemInfo</class>

@@ -2,7 +2,11 @@ package org.metricus.jdm.ui;
 
 import jakarta.persistence.EntityManager;
 import java.io.File;
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -12,9 +16,11 @@ import org.metricus.jdm.App;
 import static org.metricus.jdm.App.msg;
 import org.metricus.jdm.core.BenchmarkRunner;
 import org.metricus.jdm.core.DriveChecker;
+import org.metricus.jdm.model.Batch;
 import org.metricus.jdm.model.BatchConfig;
 import org.metricus.jdm.model.BatchEvent;
 import org.metricus.jdm.model.BatchResult;
+import org.metricus.jdm.model.BatchRun;
 import org.metricus.jdm.model.BenchmarkProfile;
 import org.metricus.jdm.model.Sample;
 import org.metricus.jdm.model.Benchmark;
@@ -31,6 +37,8 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
     private final File originalDataDir;
     /** Answer given once before the batch for drives with the Direct I/O lock (#268); null skips them. */
     private volatile BenchmarkRunner.DirectLockChoice directLockChoice = null;
+    // benchmarks of this batch that were saved to the database; worker thread only
+    private final Set<Benchmark> savedBenchmarks = Collections.newSetFromMap(new IdentityHashMap<>());
 
     public BatchWorker(BatchConfig config) {
         this.config = config;
@@ -53,7 +61,9 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
 
     private BatchResult runBatch() throws Exception {
         UUID batchId = UUID.randomUUID();
-        BatchResult batchResult = new BatchResult(config.profiles(), batchId);
+        Batch batch = new Batch(batchId, App.systemId, config.cooldownSeconds(), config.totalRuns());
+        batch.recordStartTime();
+        BatchResult batchResult = new BatchResult(config.profiles(), batch);
         List<File> drives = config.drives();
         List<BenchmarkProfile> profiles = config.profiles();
         int totalRuns = config.totalRuns();
@@ -90,6 +100,7 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
                 msg("Batch: " + driveModel + " — " + profile.getName()
                         + " (" + (runIndex + 1) + "/" + totalRuns + ")");
 
+                LocalDateTime runStart = LocalDateTime.now();
                 BatchResult.RunResult result = runSingle(runIndex, batchId, drive, driveModel, profile, false);
 
                 if (!result.isSuccess() && !isCancelled()) {
@@ -100,6 +111,13 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
 
                 driveLastFinish.put(drive, System.currentTimeMillis());
                 batchResult.addResult(result);
+                BatchRun batchRun = new BatchRun(runIndex, drive.getAbsolutePath(), driveModel, profile,
+                        result.status(), result.errorMessage(), runStart, LocalDateTime.now(),
+                        result.benchmark());
+                if (result.benchmark() != null && savedBenchmarks.contains(result.benchmark())) {
+                    batchRun.setBenchmarkId(result.benchmark().getId());
+                }
+                batch.addRun(batchRun);
 
                 if (result.isSuccess()) {
                     publish(new BatchEvent.RunCompleted(runIndex, result.benchmark(), profile));
@@ -115,6 +133,11 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
         }
 
         batchResult.recordEndTime();
+        batch.recordEndTime();
+        batch.setCancelled(isCancelled());
+        if (App.autoSave) {
+            saveBatch(batch);
+        }
 
         if (isCancelled()) {
             publish(new BatchEvent.BatchCancelled(batchResult));
@@ -123,10 +146,25 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
                 PortalSync.uploadCompleted(batchResult.getSuccessfulResults().stream()
                         .map(BatchResult.RunResult::benchmark)
                         .toList());
+                PortalSync.uploadBatch(batch, false);
             }
             publish(new BatchEvent.BatchCompleted(batchResult));
         }
         return batchResult;
+    }
+
+    /** Saves the batch and its runs (#43); a failure leaves the batch in memory only. */
+    private static void saveBatch(Batch batch) {
+        EntityManager em = EM.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            em.persist(batch);
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            LOG.log(Level.SEVERE, "Failed to save batch to DB", e);
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
+            App.err("The batch report could not be saved; it is not listed in Batch Reports.");
+        }
     }
 
     private static void applyProfileToApp(BenchmarkProfile profile, File driveLocation) {
@@ -252,6 +290,7 @@ public class BatchWorker extends SwingWorker<BatchResult, BatchEvent> {
                     em.persist(benchmark);
                     em.getTransaction().commit();
                     saved = true;
+                    savedBenchmarks.add(benchmark);
                 } catch (Exception e) {
                     LOG.log(Level.SEVERE, "Failed to save batch benchmark to DB", e);
                     if (em.getTransaction().isActive()) em.getTransaction().rollback();

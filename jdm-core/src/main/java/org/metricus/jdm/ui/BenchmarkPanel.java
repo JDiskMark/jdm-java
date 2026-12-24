@@ -6,7 +6,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.GroupLayout;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
@@ -28,6 +31,7 @@ import org.metricus.jdm.model.BenchmarkOperation;
  * has two rows. Hand-coded (no longer a NetBeans form, #303).
  */
 public class BenchmarkPanel extends JPanel {
+    private static final Logger LOG = Logger.getLogger(BenchmarkPanel.class.getName());
 
     // model column indices
     public static final int ID_COLUMN = 0;
@@ -50,7 +54,20 @@ public class BenchmarkPanel extends JPanel {
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
-        });
+        }) {
+            // #43 show the note of the run under the cursor; the sync column keeps its own tooltip
+            @Override
+            public String getToolTipText(MouseEvent e) {
+                int row = rowAtPoint(e.getPoint());
+                int col = columnAtPoint(e.getPoint());
+                if (row >= 0 && col >= 0 && convertColumnIndexToModel(col) != SYNC_COLUMN
+                        && getModel().getValueAt(convertRowIndexToModel(row), SYNC_COLUMN) instanceof Benchmark b
+                        && b.getNote() != null) {
+                    return Gui.noteTooltip(b.getNote());
+                }
+                return super.getToolTipText(e);
+            }
+        };
         runTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         runTable.setToolTipText("Mode: Write* means Write Sync was enabled");
 
@@ -111,13 +128,17 @@ public class BenchmarkPanel extends JPanel {
     /**
      * Right-click menu for the benchmark under the cursor (#303): upload, shown
      * as a disabled status line when already uploaded or uploading, archive (or
-     * unarchive in archive view) and delete.
+     * unarchive in archive view), note (#43) and delete.
      */
     private void installUploadMenu() {
         JPopupMenu menu = new JPopupMenu();
         JMenuItem upload = new JMenuItem("Upload to Community Portal");
         upload.addActionListener(e -> PortalSync.uploadOnDemand(getSelectedBenchmarks()));
         menu.add(upload);
+        menu.addSeparator();
+        JMenuItem note = new JMenuItem("Add Note…");
+        note.addActionListener(e -> editNoteOfSelected());
+        menu.add(note);
         menu.addSeparator();
         JMenuItem archive = new JMenuItem("Archive");
         archive.addActionListener(e -> archiveSelected());
@@ -140,6 +161,9 @@ public class BenchmarkPanel extends JPanel {
                 upload.setText(state.label());
                 upload.setEnabled(state.enabled());
                 archive.setText(App.archiveViewActive ? "Unarchive" : "Archive");
+                List<Benchmark> selected = getSelectedBenchmarks();
+                boolean hasNote = !selected.isEmpty() && selected.getFirst().getNote() != null;
+                note.setText(hasNote ? "Edit Note…" : "Add Note…");
                 menu.show(runTable, e.getX(), e.getY());
             }
         });
@@ -166,6 +190,27 @@ public class BenchmarkPanel extends JPanel {
             App.archiveBenchmarks(ids);
             App.msg("Archived " + ids.size() + " benchmark(s).");
         }
+    }
+
+    /** Edits the note of the selected run; saved runs are updated in the database too (#43). */
+    private void editNoteOfSelected() {
+        List<Benchmark> selected = getSelectedBenchmarks();
+        if (selected.isEmpty()) return;
+        Benchmark run = selected.getFirst();
+        String edited = Gui.showNoteDialog(this, "Benchmark Note", run.getNote());
+        if (edited == null) return;
+        String note = Benchmark.normalizeNote(edited);
+        if (Objects.equals(note, run.getNote())) return;
+        if (App.isSavedRun(run)) {
+            try {
+                Benchmark.saveNote(run.getId(), note);
+            } catch (RuntimeException ex) {
+                LOG.log(Level.WARNING, "Failed to save benchmark note", ex);
+                App.warn("Could not save the benchmark note: " + ex.getMessage());
+                return;
+            }
+        }
+        run.setNote(note);
     }
 
     private void deleteSelected() {
