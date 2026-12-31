@@ -49,6 +49,14 @@ jobs:
           if-no-files-found: error
           archive: false
 
+      - name: Upload DEB Checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: deb-package-sha256
+          path: jdm-dist/jdm-deb/target/*.deb.sha256
+          if-no-files-found: error
+          archive: false
+
   # --- LINUX DEB BUILD, ARM64 (Raspberry Pi OS 64-bit) ---
   # Native arm64 runner: jpackage only builds for the host architecture.
   # ubuntu-22.04-arm (glibc 2.35) keeps the launcher compatible with Bookworm (glibc 2.36).
@@ -94,6 +102,14 @@ jobs:
           if-no-files-found: error
           archive: false
 
+      - name: Upload DEB Checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: deb-package-arm64-sha256
+          path: jdm-dist/jdm-deb/target/*.deb.sha256
+          if-no-files-found: error
+          archive: false
+
   # --- WINDOWS MSI BUILD ---
   build-windows-msi:
     runs-on: windows-latest
@@ -125,6 +141,14 @@ jobs:
         with:
           name: msi-package
           path: jdm-dist/jdm-msi/target/*.msi
+          if-no-files-found: error
+          archive: false
+
+      - name: Upload MSI Checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: msi-package-sha256
+          path: jdm-dist/jdm-msi/target/*.msi.sha256
           if-no-files-found: error
           archive: false
 
@@ -189,6 +213,14 @@ jobs:
         with:
           name: rpm-package
           path: jdm-dist/jdm-rpm/target/*.rpm
+          if-no-files-found: error
+          archive: false
+
+      - name: Upload RPM Checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: rpm-package-sha256
+          path: jdm-dist/jdm-rpm/target/*.rpm.sha256
           if-no-files-found: error
           archive: false
 
@@ -261,6 +293,14 @@ jobs:
           if-no-files-found: error
           archive: false
 
+      - name: Upload PKG Checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-pkg-sha256
+          path: jdm-dist/jdm-pkg/target/*.pkg.sha256
+          if-no-files-found: error
+          archive: false
+
   # --- PORTABLE JAR BUILD (fat jar, any OS with Java 25+) ---
   build-portable-jar:
     runs-on: ubuntu-latest
@@ -295,6 +335,14 @@ jobs:
           if-no-files-found: error
           archive: false
 
+      - name: Upload JAR Checksum
+        uses: actions/upload-artifact@v7
+        with:
+          name: portable-jar-sha256
+          path: jdm-core/target/jdiskmark-*.jar.sha256
+          if-no-files-found: error
+          archive: false
+
   # --- CREATE GITHUB RELEASE ---
   create-release:
     needs: [build-linux-deb, build-linux-deb-arm64, build-windows-msi, build-linux-rpm, build-linux-flatpak, build-macos-pkg, build-portable-jar]
@@ -308,6 +356,18 @@ jobs:
           pattern: "*"
           path: release-assets
           merge-multiple: true
+
+      - name: Verify and combine SHA256 checksums
+        # Per-file .sha256 files are produced by Maven at install; fail if any is
+        # missing or does not match its package.
+        working-directory: release-assets
+        run: |
+          for f in *; do
+            case "$f" in *.sha256) ;; *) test -f "$f.sha256" || { echo "Missing $f.sha256" >&2; exit 1; } ;; esac
+          done
+          sha256sum -c -- *.sha256
+          cat -- *.sha256 > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Detect pre-release
         id: prerelease

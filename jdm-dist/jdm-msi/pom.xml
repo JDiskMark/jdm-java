@@ -13,6 +13,24 @@
     <artifactId>jdm-msi</artifactId>
     <packaging>pom</packaging>
 
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <!-- Inherited from jdm-dist, it would run before rename-msi and sign-msi
+                             in the same phase; those executions write the checksum instead. -->
+                        <id>sha256-checksums</id>
+                        <phase>none</phase>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
     <profiles>
 
         <!-- =========================================================
@@ -60,6 +78,9 @@
                                               tofile="${project.build.directory}/${pkg.name}-${project.version}.msi"
                                               failonerror="false"/>
                                         <echo message="MSI renamed to: ${pkg.name}-${project.version}.msi"/>
+                                        <checksum file="${project.build.directory}/${pkg.name}-${project.version}.msi"
+                                                  algorithm="SHA-256" fileext=".sha256" pattern="{0}  {1}" forceoverwrite="yes"/>
+                                        <fixcrlf file="${project.build.directory}/${pkg.name}-${project.version}.msi.sha256" eol="lf"/>
                                     </target>
                                 </configuration>
                             </execution>
@@ -155,6 +176,9 @@
                                             <arg file="${project.build.directory}/${pkg.name}-${project.version}.msi"/>
                                         </exec>
                                         <echo message="MSI signed successfully."/>
+                                        <checksum file="${project.build.directory}/${pkg.name}-${project.version}.msi"
+                                                  algorithm="SHA-256" fileext=".sha256" pattern="{0}  {1}" forceoverwrite="yes"/>
+                                        <fixcrlf file="${project.build.directory}/${pkg.name}-${project.version}.msi.sha256" eol="lf"/>
                                     </target>
                                 </configuration>
                             </execution>

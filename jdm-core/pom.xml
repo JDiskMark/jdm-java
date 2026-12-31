@@ -491,6 +491,21 @@
                             </target>
                         </configuration>
                     </execution>
+                    <execution>
+                        <!-- Portable jar checksum, matching the jdm-dist sha256-checksums format. -->
+                        <id>sha256-checksums</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <checksum file="${project.build.directory}/${project.build.finalName}.jar"
+                                          algorithm="SHA-256" fileext=".sha256" pattern="{0}  {1}" forceoverwrite="yes"/>
+                                <fixcrlf file="${project.build.directory}/${project.build.finalName}.jar.sha256" eol="lf"/>
+                            </target>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
         </plugins>

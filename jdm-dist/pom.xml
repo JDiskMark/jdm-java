@@ -32,4 +32,41 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <!-- Writes <artifact>.sha256 (sha256sum format) next to each
+                             distributable. Bound to install so it runs after every packager;
+                             modules whose profile is inactive have no files and skip. -->
+                        <id>sha256-checksums</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target xmlns:if="ant:if">
+                                <fileset id="dist.files" dir="${project.build.directory}" erroronmissingdir="false"
+                                         includes="*.deb,*.rpm,*.msi,*.pkg,*.flatpak"/>
+                                <condition property="dist.files.present">
+                                    <resourcecount refid="dist.files" when="greater" count="0"/>
+                                </condition>
+                                <checksum if:set="dist.files.present" algorithm="SHA-256" fileext=".sha256"
+                                          pattern="{0}  {1}" forceoverwrite="yes">
+                                    <fileset refid="dist.files"/>
+                                </checksum>
+                                <fixcrlf if:set="dist.files.present" srcdir="${project.build.directory}"
+                                         includes="*.sha256" eol="lf"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
 </project>
