@@ -106,14 +106,6 @@ jobs:
         # Disable zipping so it can be downloaded raw from the Actions tab
         archive: false
 
-    - name: Upload Flatpak Checksum
-      uses: actions/upload-artifact@v7
-      with:
-        name: flatpak-package-sha256
-        path: jdm-dist/jdm-flatpak/target/*.flatpak.sha256
-        if-no-files-found: error
-        archive: false
-
     - name: Test - Install Bundle and Verify Metadata
       run: |
         set -eu

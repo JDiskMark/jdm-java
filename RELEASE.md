@@ -39,8 +39,6 @@ create new <version> folder on sourceforge
 copy rpm, deb and flatpak builds from github to sourceforge release folder
 upload signed msi to release folder
 trigger signed macos pkg to build on github, copy to sourceforge release folder when ready
-upload each artifact's `.sha256` file alongside it — Maven writes it next to the artifact
-in `target/` at install, and the `-Psign` msi build rewrites it after signing
 
 ## merge release branch to main
 
