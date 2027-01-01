@@ -678,7 +678,7 @@ public class BenchmarkRunner {
             synchronized (App.class) {
                 if (op.getIoMode() == IOMode.WRITE) {
                     App.wIops = op.getIops();
-                    if (App.wAvg != -1) {
+                    if (App.wAvg != -1 && !op.getSamples().isEmpty()) {
                         op.setBandwidth(App.wAvg);
                         op.setLatency(App.wAcc);
                         op.setMax(App.wMax);
@@ -686,7 +686,7 @@ public class BenchmarkRunner {
                     }
                 } else {
                     App.rIops = op.getIops();
-                    if (App.rAvg != -1) {
+                    if (App.rAvg != -1 && !op.getSamples().isEmpty()) {
                         op.setBandwidth(App.rAvg);
                         op.setLatency(App.rAcc);
                         op.setMax(App.rMax);
