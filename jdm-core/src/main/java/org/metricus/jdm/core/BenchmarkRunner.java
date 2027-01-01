@@ -322,6 +322,9 @@ public class BenchmarkRunner {
             listener.onOperationComplete();
         }
 
+        // final samples can land inside the throttle window, leaving the bar short of 100%
+        throttledProgressUpdate(true);
+
         benchmark.recordEndTime();
         logDirectDisabledSummary();
         
