@@ -27,6 +27,8 @@ public final class SyncStatusIcon implements Icon {
 
     private static final int WIDTH = 16;
     private static final int HEIGHT = 12;
+    // local only is the common case, so it recedes and synced/partial rows stand out
+    private static final int LOCAL_ALPHA = 80;
     private static final Area CLOUD = cloud();
 
     private final State state;
@@ -77,7 +79,7 @@ public final class SyncStatusIcon implements Icon {
                     half.dispose();
                 }
                 case LOCAL -> {
-                    g2.setColor(new Color(fg.getRed(), fg.getGreen(), fg.getBlue(), 150));
+                    g2.setColor(new Color(fg.getRed(), fg.getGreen(), fg.getBlue(), LOCAL_ALPHA));
                     g2.draw(CLOUD);
                     g2.draw(new Line2D.Double(2, HEIGHT - 0.5, WIDTH - 2, 0.5));
                 }

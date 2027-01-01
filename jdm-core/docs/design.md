@@ -134,8 +134,15 @@ and `ui.theme` implementations.
 `MainFrame` and `SelectDriveFrame` remain NetBeans forms. `MainFrame.form`
 still creates it as a custom component, so keep its class name and no-arg
 constructor. The table has one row per operation; model column 0 holds the
-benchmark id (hidden) and column 1 the `Benchmark` itself, rendered as the sync
-status. Code that reads cells uses model indices (`BenchmarkPanel.*_COLUMN`).
+benchmark id (hidden) and the last column the `Benchmark` itself, rendered as
+the sync status. Code that reads cells uses model indices (`BenchmarkPanel.*_COLUMN`).
+The Sync column is the rightmost column in both Benchmarks and Batch Reports
+(Batch Reports holds the batch's benchmark list there). It has a fixed narrow
+width (`SyncStatusRenderer.configureColumn`) so it never takes space from the
+data columns. The local-only icon is drawn faint, since most runs are never
+uploaded; synced and partly synced icons are drawn at full strength so they
+stand out. Like SMART Reports, the Benchmarks and Batch Reports tables fill
+their tab edge to edge, with no padding or scroll pane border.
 Completed runs (single and batch) are listed through `App.addCompletedRun` on
 the EDT, so the archive view check cannot interleave with a view switch. It
 skips the table while archive view is active, since that view shows archived

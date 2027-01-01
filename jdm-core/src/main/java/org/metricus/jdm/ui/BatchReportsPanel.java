@@ -16,7 +16,6 @@ import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
 import org.metricus.jdm.model.Batch;
@@ -36,15 +35,14 @@ public class BatchReportsPanel extends JPanel {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     // model column holding the batch's benchmarks, rendered as sync status (#303)
-    private static final int SYNC_COLUMN = 0;
+    private static final int SYNC_COLUMN = 5;
 
     public BatchReportsPanel() {
-        setLayout(new BorderLayout(8, 8));
-        setBorder(new EmptyBorder(4, 4, 4, 4));
+        setLayout(new BorderLayout());
 
         historyTable = new JTable(new DefaultTableModel(
                 new Object[][]{},
-                new String[]{"Sync", "Date/Time", "Drives", "Profiles", "Runs", "Duration"}
+                new String[]{"Start Time", "Drive Models", "Profiles", "Runs", "Duration", "Sync"}
         ) {
             @Override public boolean isCellEditable(int row, int col) { return false; }
         });
@@ -57,25 +55,25 @@ public class BatchReportsPanel extends JPanel {
 
         // Column widths: wider Drives, compact Sync/Runs/Duration
         javax.swing.table.TableColumnModel cm = historyTable.getColumnModel();
-        cm.getColumn(0).setPreferredWidth(36);  // Sync
-        cm.getColumn(0).setMaxWidth(40);
-        cm.getColumn(0).setCellRenderer(new SyncStatusRenderer());
-        cm.getColumn(1).setPreferredWidth(110); // Date/Time
-        cm.getColumn(2).setPreferredWidth(300); // Drives
-        cm.getColumn(3).setPreferredWidth(160); // Profiles
-        cm.getColumn(4).setPreferredWidth(30);  // Runs
-        cm.getColumn(5).setPreferredWidth(50);  // Duration
+        cm.getColumn(0).setPreferredWidth(110); // Start Time
+        cm.getColumn(1).setPreferredWidth(300); // Drive Models
+        cm.getColumn(2).setPreferredWidth(160); // Profiles
+        cm.getColumn(3).setPreferredWidth(30);  // Runs
+        cm.getColumn(4).setPreferredWidth(50);  // Duration
+        SyncStatusRenderer.configureColumn(cm.getColumn(SYNC_COLUMN));
 
         // Center-align Runs and Duration columns
         javax.swing.table.DefaultTableCellRenderer centerRenderer =
                 new javax.swing.table.DefaultTableCellRenderer();
         centerRenderer.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        cm.getColumn(3).setCellRenderer(centerRenderer);
         cm.getColumn(4).setCellRenderer(centerRenderer);
-        cm.getColumn(5).setCellRenderer(centerRenderer);
 
         installUploadMenu();
 
-        add(new JScrollPane(historyTable), BorderLayout.CENTER);
+        JScrollPane scrollPane = new JScrollPane(historyTable);
+        scrollPane.setBorder(null);
+        add(scrollPane, BorderLayout.CENTER);
     }
 
     /**
@@ -175,7 +173,7 @@ public class BatchReportsPanel extends JPanel {
                     duration = String.format("%dm %ds", dur.toMinutes(), dur.toSecondsPart());
                 }
 
-                model.addRow(new Object[]{benchmarks, dateTime, drives, profiles, runs, duration});
+                model.addRow(new Object[]{dateTime, drives, profiles, runs, duration, benchmarks});
             }
         } catch (Exception e) {
             LOG.log(Level.WARNING, "Failed to load batch history", e);

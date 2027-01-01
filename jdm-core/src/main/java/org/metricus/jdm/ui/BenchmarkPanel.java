@@ -1,5 +1,7 @@
 package org.metricus.jdm.ui;
 
+import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
@@ -10,7 +12,6 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import javax.swing.GroupLayout;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -35,13 +36,13 @@ public class BenchmarkPanel extends JPanel {
 
     // model column indices
     public static final int ID_COLUMN = 0;
-    public static final int SYNC_COLUMN = 1;
-    public static final int START_TIME_COLUMN = 9;
-    private static final int FIRST_CENTERED_COLUMN = 4;
+    public static final int START_TIME_COLUMN = 8;
+    public static final int SYNC_COLUMN = 12;
+    private static final int FIRST_CENTERED_COLUMN = 3;
 
     private static final String[] COLUMNS = {
-        "ID", "Sync", "Drive Model", "Profile", "Type", "Order", "Qty", "Blocks",
-        "Thread", "Start Time", "Lat", "IOPS", "BW (MB/s)"
+        "ID", "Drive Model", "Profile", "Type", "Order", "Qty", "Blocks",
+        "Thread", "Start Time", "Lat", "IOPS", "BW (MB/s)", "Sync"
     };
 
     private final JTable runTable;
@@ -72,28 +73,27 @@ public class BenchmarkPanel extends JPanel {
         runTable.setToolTipText("Mode: Write* means Write Sync was enabled");
 
         TableColumnModel cm = runTable.getColumnModel();
-        cm.getColumn(0).setPreferredWidth(10);
-        TableColumn sync = cm.getColumn(SYNC_COLUMN);
-        sync.setPreferredWidth(36);
-        sync.setMaxWidth(40);
-        sync.setCellRenderer(new SyncStatusRenderer());
-        cm.getColumn(2).setPreferredWidth(135);
-        cm.getColumn(3).setPreferredWidth(110);
-        cm.getColumn(3).setMaxWidth(130);
-        cm.getColumn(4).setPreferredWidth(6);
-        cm.getColumn(5).setPreferredWidth(30);
-        cm.getColumn(6).setPreferredWidth(6);
-        cm.getColumn(7).setPreferredWidth(35);
-        cm.getColumn(8).setPreferredWidth(45);
-        cm.getColumn(8).setMaxWidth(45);
-        cm.getColumn(9).setPreferredWidth(80);
-        cm.getColumn(10).setPreferredWidth(10);
-        cm.getColumn(11).setPreferredWidth(20);
-        cm.getColumn(12).setResizable(false);
-        cm.getColumn(12).setPreferredWidth(32);
+        cm.getColumn(ID_COLUMN).setPreferredWidth(10);
+        cm.getColumn(1).setPreferredWidth(135);
+        cm.getColumn(2).setPreferredWidth(110);
+        cm.getColumn(2).setMaxWidth(130);
+        cm.getColumn(3).setPreferredWidth(6);
+        cm.getColumn(4).setPreferredWidth(30);
+        cm.getColumn(5).setPreferredWidth(6);
+        cm.getColumn(6).setPreferredWidth(35);
+        cm.getColumn(7).setPreferredWidth(45);
+        cm.getColumn(7).setMaxWidth(45);
+        cm.getColumn(START_TIME_COLUMN).setPreferredWidth(80);
+        cm.getColumn(9).setPreferredWidth(10);
+        cm.getColumn(10).setPreferredWidth(20);
+        cm.getColumn(11).setResizable(false);
+        cm.getColumn(11).setPreferredWidth(48);
         for (int i = FIRST_CENTERED_COLUMN; i < cm.getColumnCount(); i++) {
-            cm.getColumn(i).setCellRenderer(new CenterTableCellRenderer());
+            if (i != SYNC_COLUMN) {
+                cm.getColumn(i).setCellRenderer(new CenterTableCellRenderer());
+            }
         }
+        SyncStatusRenderer.configureColumn(cm.getColumn(SYNC_COLUMN));
 
         // #73 load new selected operation
         runTable.getSelectionModel().addListSelectionListener(
@@ -111,18 +111,11 @@ public class BenchmarkPanel extends JPanel {
         installUploadMenu();
 
         JScrollPane scrollPane = new JScrollPane(runTable);
-        GroupLayout layout = new GroupLayout(this);
-        setLayout(layout);
-        layout.setHorizontalGroup(layout.createParallelGroup(GroupLayout.Alignment.LEADING)
-                .addGroup(layout.createSequentialGroup()
-                        .addContainerGap()
-                        .addComponent(scrollPane, GroupLayout.DEFAULT_SIZE, 789, Short.MAX_VALUE)
-                        .addContainerGap()));
-        layout.setVerticalGroup(layout.createParallelGroup(GroupLayout.Alignment.LEADING)
-                .addGroup(layout.createSequentialGroup()
-                        .addContainerGap()
-                        .addComponent(scrollPane, GroupLayout.DEFAULT_SIZE, 118, Short.MAX_VALUE)
-                        .addContainerGap()));
+        scrollPane.setBorder(null);
+        // same preferred size as the former GroupLayout hints, so the main frame's initial layout is unchanged
+        scrollPane.setPreferredSize(new Dimension(789, 118));
+        setLayout(new BorderLayout());
+        add(scrollPane, BorderLayout.CENTER);
     }
 
     /**
@@ -237,7 +230,6 @@ public class BenchmarkPanel extends JPanel {
         for (BenchmarkOperation o : run.getOperations()) {
             model.addRow(new Object[] {
                 run.getId(),
-                run,
                 run.getDriveInfo().getDriveModel(),
                 run.getConfig().getProfile(),
                 o.getModeDisplay(),
@@ -249,6 +241,7 @@ public class BenchmarkPanel extends JPanel {
                 o.getAccTimeDisplay(),
                 o.getIopsDisplay(),
                 o.getBwAvgDisplay(),
+                run,
             });
         }
     }

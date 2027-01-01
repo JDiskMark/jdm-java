@@ -6,6 +6,7 @@ import java.util.Collection;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.TableColumn;
 
 import org.metricus.jdm.model.Benchmark;
 import org.metricus.jdm.util.Portal;
@@ -18,6 +19,16 @@ import org.metricus.jdm.util.Portal;
 public class SyncStatusRenderer extends DefaultTableCellRenderer {
 
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final int COLUMN_WIDTH = 36;
+
+    /** Installs the renderer on a fixed-width sync column so it never takes space from data columns. */
+    public static void configureColumn(TableColumn column) {
+        column.setCellRenderer(new SyncStatusRenderer());
+        column.setMinWidth(COLUMN_WIDTH);
+        column.setPreferredWidth(COLUMN_WIDTH);
+        column.setMaxWidth(COLUMN_WIDTH);
+        column.setResizable(false);
+    }
 
     public SyncStatusRenderer() {
         setHorizontalAlignment(SwingConstants.CENTER);

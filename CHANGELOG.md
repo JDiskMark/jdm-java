@@ -19,10 +19,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - #325 linux: inhibit desktop screen saver and display blanking during runs
 - #331 collect NVMe and SATA versions
 - #298 include batch id with benchmarks
-- #303 on-demand portal upload of past benchmarks and batches (right-click or Action menu), sync status stored in db and shown per benchmark and batch, benchmarks table hand-coded
+- #303 on-demand portal upload of past benchmarks and batches
 - #323 replace Portable suite with Flash Drive and Portable SSD suites
-- #300 warn before a batch starts when selected runs won't fit on a drive, count old test data the run deletes as free space, USB drive guidance in docs
+- #300 warn before a batch starts when selected runs won't fit on a drive
 - #43 support for notes on benchmark and batch runs
+- #336 maven targets include sha256
 - #337 fix multi threaded running avg/latency
 
 ## [0.9.3] - usb version macos
