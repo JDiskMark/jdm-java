@@ -674,8 +674,26 @@ public class BenchmarkRunner {
         } finally {
             op.recordEndTime();
             op.setTotalOps(mode == IOMode.WRITE ? writeUnitsComplete.sum() : readUnitsComplete.sum());
-            if (op.getIoMode() == IOMode.WRITE) App.wIops = op.getIops();
-            else App.rIops = op.getIops();
+            // final stats from App state: per-sample op updates above race between threads (#337)
+            synchronized (App.class) {
+                if (op.getIoMode() == IOMode.WRITE) {
+                    App.wIops = op.getIops();
+                    if (App.wAvg != -1 && !op.getSamples().isEmpty()) {
+                        op.setBandwidth(App.wAvg);
+                        op.setLatency(App.wAcc);
+                        op.setMax(App.wMax);
+                        op.setMin(App.wMin);
+                    }
+                } else {
+                    App.rIops = op.getIops();
+                    if (App.rAvg != -1 && !op.getSamples().isEmpty()) {
+                        op.setBandwidth(App.rAvg);
+                        op.setLatency(App.rAcc);
+                        op.setMax(App.rMax);
+                        op.setMin(App.rMin);
+                    }
+                }
+            }
         }
     }
     
@@ -762,12 +780,12 @@ public class BenchmarkRunner {
         long lastTime = lastUpdateMs.get();
         long elapsedTime = currentTime - lastTime;
         
-        // Aggregate from LongAdders (Thread-safe, no sync needed)
-        long totalCompleted = writeUnitsComplete.sum() + readUnitsComplete.sum();
-        float percentComplete = (float)totalCompleted / (float) unitsTotal * 100f;
-        int newProgress = (int)percentComplete;
         if (elapsedTime >= UPDATE_INTERVAL || forceUpdate) {
             if (lastUpdateMs.compareAndSet(lastTime, currentTime) || forceUpdate) {
+                // Aggregate from LongAdders only when an update is sent: sum() reads every cell
+                long totalCompleted = writeUnitsComplete.sum() + readUnitsComplete.sum();
+                float percentComplete = (float)totalCompleted / (float) unitsTotal * 100f;
+                int newProgress = (int)percentComplete;
                 // Clamp value to Swing limits
                 int clampedProgress = Math.min(100, Math.max(0, newProgress));
                 if (listener != null) {

@@ -1367,8 +1367,9 @@ public class App {
         }
     }
 
-    public static void updateMetrics(Sample s) {
-        int n = s.getSampleNum();
+    public static synchronized void updateMetrics(Sample s) {
+        // completion count, not sample number: threads complete their ranges out of order (#337)
+        int n = (s.getType() == Sample.Type.WRITE ? wWindowCount : rWindowCount) + 1;
         double bwMbSec = s.getBwMbSec();
         if (s.getType() == Sample.Type.WRITE) {
             if (wMax == -1 || wMax < bwMbSec) {

@@ -23,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - #323 replace Portable suite with Flash Drive and Portable SSD suites
 - #300 warn before a batch starts when selected runs won't fit on a drive, count old test data the run deletes as free space, USB drive guidance in docs
 - #43 support for notes on benchmark and batch runs
+- #337 fix multi threaded running avg/latency
 
 ## [0.9.3] - usb version macos
 
